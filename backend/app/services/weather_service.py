@@ -63,7 +63,7 @@ class WeatherService:
             temp_max=result["temp_max"],
             temp_min=result["temp_min"],
             temp_avg=result["temp_avg"],
-            humidity_avg=result["humidity_avg"],
+            humidity=result["humidity"],
             weather_stats=result["weather_stats"]
         )
 

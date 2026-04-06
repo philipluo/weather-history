@@ -118,13 +118,32 @@ class MockQWeatherClient(QWeatherClient):
             d = today + timedelta(days=i)
             daily.append({
                 "fxDate": str(d),
+                "sunrise": "05:52",
+                "sunset": "18:43",
+                "moonrise": "23:18",
+                "moonset": "07:37",
+                "moonPhase": "亏凸月",
+                "moonPhaseIcon": "805",
                 "tempMax": str(20 + i),
                 "tempMin": str(10 + i),
-                "humidity": str(60 + i),
+                "iconDay": "100" if i % 2 == 0 else "101",
                 "textDay": "晴" if i % 2 == 0 else "多云",
+                "iconNight": "150",
                 "textNight": "晴",
-                "windDir": "北",
-                "windScale": "3"
+                "wind360Day": "0",
+                "windDirDay": "北风",
+                "windScaleDay": "1-3",
+                "windSpeedDay": "16",
+                "wind360Night": "0",
+                "windDirNight": "北风",
+                "windScaleNight": "1-3",
+                "windSpeedNight": "3",
+                "humidity": str(60 + i),
+                "precip": "0.0",
+                "pressure": "1015",
+                "vis": "25",
+                "cloud": str(i),
+                "uvIndex": "7"
             })
         return {
             "code": "200",

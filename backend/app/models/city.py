@@ -20,3 +20,6 @@ class City(Base):
     weather_records = relationship(
         "WeatherRecord", back_populates="city", cascade="all, delete-orphan"
     )
+    prediction_records = relationship(
+        "PredictionRecord", back_populates="city", cascade="all, delete-orphan"
+    )

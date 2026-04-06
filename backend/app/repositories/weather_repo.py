@@ -95,8 +95,8 @@ class WeatherRepository:
         # 统计天气现象
         weather_stats = {}
         for record in records:
-            if record.weather_text:
-                weather_stats[record.weather_text] = weather_stats.get(record.weather_text, 0) + 1
+            if record.text_day:
+                weather_stats[record.text_day] = weather_stats.get(record.text_day, 0) + 1
 
         return {
             "city_id": city_id,
@@ -108,7 +108,7 @@ class WeatherRepository:
             "temp_max": [r.temp_max for r in records],
             "temp_min": [r.temp_min for r in records],
             "temp_avg": [r.temp_avg for r in records],
-            "humidity_avg": [r.humidity_avg for r in records],
+            "humidity": [r.humidity for r in records],
             "weather_stats": weather_stats
         }
 
@@ -124,12 +124,33 @@ class WeatherRepository:
         existing = self.get_by_city_and_date(record.city_id, record.record_date)
         if existing:
             # 更新现有记录
+            existing.prediction_date = record.prediction_date
             existing.weather_json = record.weather_json
             existing.temp_max = record.temp_max
             existing.temp_min = record.temp_min
             existing.temp_avg = record.temp_avg
-            existing.humidity_avg = record.humidity_avg
-            existing.weather_text = record.weather_text
+            existing.text_day = record.text_day
+            existing.text_night = record.text_night
+            existing.icon_day = record.icon_day
+            existing.icon_night = record.icon_night
+            existing.wind_dir_day = record.wind_dir_day
+            existing.wind_dir_night = record.wind_dir_night
+            existing.wind_scale_day = record.wind_scale_day
+            existing.wind_scale_night = record.wind_scale_night
+            existing.wind_speed_day = record.wind_speed_day
+            existing.wind_speed_night = record.wind_speed_night
+            existing.humidity = record.humidity
+            existing.precip = record.precip
+            existing.pressure = record.pressure
+            existing.vis = record.vis
+            existing.cloud = record.cloud
+            existing.uv_index = record.uv_index
+            existing.sunrise = record.sunrise
+            existing.sunset = record.sunset
+            existing.moonrise = record.moonrise
+            existing.moonset = record.moonset
+            existing.moon_phase = record.moon_phase
+            existing.moon_phase_icon = record.moon_phase_icon
             self.db.commit()
             self.db.refresh(existing)
             return existing

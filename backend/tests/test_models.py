@@ -58,8 +58,9 @@ class TestWeatherRecordModel:
             temp_max=20.0,
             temp_min=10.0,
             temp_avg=15.0,
-            humidity_avg=60,
-            weather_text="多云"
+            humidity=60,
+            text_day="多云",
+            icon_day="101"
         )
         db_session.add(weather)
         db_session.commit()
@@ -68,7 +69,7 @@ class TestWeatherRecordModel:
         assert weather.city_id == sample_city.id
         assert weather.record_date == date(2026, 4, 5)
         assert weather.temp_max == 20.0
-        assert weather.weather_text == "多云"
+        assert weather.text_day == "多云"
 
     def test_weather_unique_city_date(self, db_session, sample_city, sample_weather):
         """测试同一城市同一天唯一性"""

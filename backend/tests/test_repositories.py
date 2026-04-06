@@ -117,7 +117,8 @@ class TestWeatherRepository:
                 record_date=date(2026, 3, i + 1),  # 使用3月的日期避免冲突
                 temp_max=20 + i,
                 temp_min=10 + i,
-                weather_text="晴"
+                text_day="晴",
+                icon_day="100"
             ))
 
         result = repo.get_by_city(sample_city.id)
@@ -181,8 +182,9 @@ class TestWeatherRepository:
                 record_date=date.today() - timedelta(days=i + 1),
                 temp_max=20 + i,
                 temp_min=10 + i,
-                humidity_avg=60 + i,
-                weather_text="晴" if i % 2 == 0 else "多云"
+                humidity=60 + i,
+                text_day="晴" if i % 2 == 0 else "多云",
+                icon_day="100" if i % 2 == 0 else "101"
             ))
 
         result = repo.get_trend(sample_city.id, days=7)
@@ -218,13 +220,14 @@ class TestWeatherRepository:
             record_date=sample_weather.record_date,
             temp_max=30.0,
             temp_min=20.0,
-            weather_text="多云"
+            text_day="多云",
+            icon_day="101"
         )
 
         result = repo.upsert(updated)
         assert result.id == sample_weather.id
         assert result.temp_max == 30.0
-        assert result.weather_text == "多云"
+        assert result.text_day == "多云"
 
     def test_count(self, db_session, sample_city, sample_weather):
         """测试统计记录数"""
