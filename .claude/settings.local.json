@@ -31,7 +31,10 @@
       "Bash(curl -s \"http://localhost:3000/QWeather-Icons-1.8.0/font/qweather-icons.css\")",
       "WebSearch",
       "Bash(git add:*)",
-      "Bash(git commit -m ':*)"
+      "Bash(git commit -m ':*)",
+      "Bash(git tag:*)",
+      "WebFetch(domain:dev.qweather.com)",
+      "Bash(curl -s --compressed \"https://pv2yvyggep.re.qweatherapi.com/v7/weather/3d?location=101010100&key=ad61ff50d2ec45f3be465a74e2c9ab8c\")"
     ]
   }
 }
