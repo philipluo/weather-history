@@ -51,12 +51,6 @@
           <el-icon><ArrowRight /></el-icon>
         </div>
       </div>
-
-      <!-- Date Range Info -->
-      <div class="cards-footer">
-        <el-icon><InfoFilled /></el-icon>
-        <span>过去{{ pastDays }}天 ←─────────── 当前日期({{ formatDate(today) }}) ───────────→ 未来(最多到有数据)</span>
-      </div>
     </div>
 
     <!-- 下半部分：温度趋势折线图 -->
@@ -308,12 +302,15 @@ onMounted(() => {
   flex: 1;
   overflow-x: auto;
   overflow-y: hidden;
+  /* 确保内容不被箭头遮挡 */
+  margin: 0 8px;
 }
 
 .cards-scroll {
   display: flex;
   gap: 12px;
-  transition: all 0.3s ease;
+  transition: gap 0.3s ease;
+  padding: 8px 0;
 }
 
 .cards-scroll.detail-mode {

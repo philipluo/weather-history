@@ -1,5 +1,17 @@
 <template>
   <div class="dashboard">
+    <!-- Navigation Buttons -->
+    <div class="nav-buttons">
+      <el-button type="primary" @click="goTo('/predictions')">
+        <el-icon class="mr-2"><Clock /></el-icon>
+        预测历史
+      </el-button>
+      <el-button type="success" @click="goTo('/accuracy')">
+        <el-icon class="mr-2"><DataAnalysis /></el-icon>
+        准确度分析
+      </el-button>
+    </div>
+
     <el-row :gutter="20" class="stats-row">
       <el-col :span="6">
         <el-card class="stat-card">
@@ -55,6 +67,7 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
+import { Clock, DataAnalysis } from '@element-plus/icons-vue'
 import { getCities } from '@/api/cities'
 import api from '@/api/index'
 
@@ -97,6 +110,10 @@ const goToCity = (row) => {
   router.push(`/city/${row.id}`)
 }
 
+const goTo = (path) => {
+  router.push(path)
+}
+
 onMounted(() => {
   loadCities()
   loadStats()
@@ -107,6 +124,16 @@ onMounted(() => {
 .dashboard {
   max-width: 1200px;
   margin: 0 auto;
+}
+
+.nav-buttons {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.mr-2 {
+  margin-right: 8px;
 }
 
 .stats-row {

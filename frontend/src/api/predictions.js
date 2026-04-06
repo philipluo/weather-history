@@ -1,0 +1,9 @@
+import api from './index'
+
+// 获取某城市某日期的所有预测记录
+export const getPredictionsByDate = (cityId, targetDate) =>
+  api.get(`/predictions/${cityId}`, { params: { target_date: targetDate } })
+
+// 获取预测准确度分析
+export const getPredictionAccuracy = (cityId, days = 30) =>
+  api.get(`/predictions/${cityId}/accuracy`, { params: { days } })

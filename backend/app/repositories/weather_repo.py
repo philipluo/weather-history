@@ -40,7 +40,7 @@ class WeatherRepository:
         if end_date:
             query = query.filter(WeatherRecord.record_date <= end_date)
 
-        return query.order_by(WeatherRecord.record_date.desc()).all()
+        return query.order_by(WeatherRecord.record_date.asc()).all()
 
     def get_paginated(
         self,
@@ -60,7 +60,7 @@ class WeatherRepository:
 
         total = query.count()
         offset = (page - 1) * page_size
-        records = query.order_by(WeatherRecord.record_date.desc()).offset(offset).limit(page_size).all()
+        records = query.order_by(WeatherRecord.record_date.asc()).offset(offset).limit(page_size).all()
 
         # 获取城市信息
         city = self.db.query(City).filter(City.id == city_id).first()
@@ -78,17 +78,14 @@ class WeatherRepository:
         }
 
     def get_trend(self, city_id: int, days: int = 7) -> dict:
-        """获取天气趋势"""
-        end_date = date.today() - timedelta(days=1)
-        start_date = end_date - timedelta(days=days - 1)
-
+        """获取天气趋势 - 从数据库中获取最近的 days 条记录"""
+        # 获取最近的 days 条记录（按日期升序排列）
         records = self.db.query(WeatherRecord).filter(
-            and_(
-                WeatherRecord.city_id == city_id,
-                WeatherRecord.record_date >= start_date,
-                WeatherRecord.record_date <= end_date
-            )
-        ).order_by(WeatherRecord.record_date.asc()).all()
+            WeatherRecord.city_id == city_id
+        ).order_by(WeatherRecord.record_date.desc()).limit(days).all()
+
+        # 再按日期升序排列（用于图表展示）
+        records = sorted(records, key=lambda r: r.record_date)
 
         city = self.db.query(City).filter(City.id == city_id).first()
 
@@ -101,9 +98,9 @@ class WeatherRepository:
         return {
             "city_id": city_id,
             "city_name": city.name if city else "",
-            "days": days,
-            "start_date": str(start_date),
-            "end_date": str(end_date),
+            "days": len(records),
+            "start_date": str(records[0].record_date) if records else "",
+            "end_date": str(records[-1].record_date) if records else "",
             "dates": [str(r.record_date) for r in records],
             "temp_max": [r.temp_max for r in records],
             "temp_min": [r.temp_min for r in records],
