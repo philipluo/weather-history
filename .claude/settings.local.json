@@ -1,0 +1,37 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pip install:*)",
+      "Bash(pip list:*)",
+      "Bash(pip3 install:*)",
+      "Bash(python -m pytest tests/test_models.py -v)",
+      "Bash(python:*)",
+      "Bash(uvicorn app.main:app --host 0.0.0.0 --port 8000)",
+      "Bash(curl -s http://localhost:8000/health)",
+      "Bash(python3 -m json.tool)",
+      "Bash(curl -s http://localhost:8000/)",
+      "Bash(npm install:*)",
+      "Bash(npm run:*)",
+      "Bash(curl -s http://localhost:8000/api/cities?page=1)",
+      "Bash(page_size=5 2>&1)",
+      "Bash(curl -s \"http://localhost:8000/api/cities?page=1&page_size=5\")",
+      "Bash(sqlite3:*)",
+      "Bash(pkill -f \"uvicorn app.main:app\")",
+      "Bash(curl -s \"http://localhost:8000/api/cities/search?keyword=北京\")",
+      "Bash(curl -s 'http://localhost:8000/api/cities/search?keyword=北京')",
+      "Bash(curl -s http://localhost:8000/api/admin/stats)",
+      "Bash(curl -s http://localhost:3000)",
+      "Bash(curl -s -X POST \"http://localhost:8000/api/admin/fetch?city_id=1\")",
+      "Bash(curl -s --compressed \"https://devapi.qweather.com/v7/weather/3d?location=101010100&key=ad61ff50d2ec45f3be465a74e2c9ab8c\")",
+      "Bash(python3:*)",
+      "Bash(curl -s -X POST \"http://localhost:8000/api/admin/fetch\")",
+      "Bash(curl -s \"http://localhost:8000/api/admin/stats\")",
+      "Bash(unzip -o QWeather-Icons-1.8.0.zip -d frontend/public/)",
+      "Bash(curl -s \"http://localhost:8000/api/weather/1\")",
+      "Bash(curl -s \"http://localhost:3000/QWeather-Icons-1.8.0/font/qweather-icons.css\")",
+      "WebSearch",
+      "Bash(git add:*)",
+      "Bash(git commit -m ':*)"
+    ]
+  }
+}
