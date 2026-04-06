@@ -58,3 +58,7 @@ class CityService:
     def count(self) -> int:
         """获取城市数量"""
         return self.repo.count()
+
+    def toggle_favorite(self, city_id: int) -> Optional[City]:
+        """切换城市收藏状态"""
+        return self.repo.toggle_favorite(city_id)

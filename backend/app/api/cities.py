@@ -59,3 +59,13 @@ def delete_city(city_id: int, db: Session = Depends(get_db_dep)):
     if not success:
         raise HTTPException(status_code=404, detail=f"城市 ID {city_id} 不存在")
     return {"success": True, "message": f"城市 ID {city_id} 已删除"}
+
+
+@router.post("/{city_id}/favorite")
+def toggle_favorite(city_id: int, db: Session = Depends(get_db_dep)):
+    """切换城市收藏状态"""
+    service = CityService(db)
+    city = service.toggle_favorite(city_id)
+    if not city:
+        raise HTTPException(status_code=404, detail=f"城市 ID {city_id} 不存在")
+    return {"success": True, "is_favorite": city.is_favorite}
