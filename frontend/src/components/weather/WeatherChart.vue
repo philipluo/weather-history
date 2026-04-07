@@ -10,21 +10,16 @@ const props = defineProps({
   data: {
     type: Object,
     required: true
-  },
-  metrics: {
-    type: Array,
-    default: () => ['temp_max', 'temp_min', 'temp_avg']
   }
 })
 
 const chartRef = ref(null)
 let chart = null
 
-const metricConfig = {
-  temp_max: { name: '最高温度', color: '#f56c6c', unit: '°C' },
-  temp_min: { name: '最低温度', color: '#409eff', unit: '°C' },
-  temp_avg: { name: '平均温度', color: '#67c23a', unit: '°C' },
-  humidity_avg: { name: '平均湿度', color: '#e6a23c', unit: '%' }
+// PrimeVue 风格颜色
+const colors = {
+  temp_max: '#e91414',  // 红色 - 最高温度
+  temp_min: '#0b8bdb'   // 蓝色 - 最低温度
 }
 
 const initChart = () => {
@@ -36,39 +31,124 @@ const initChart = () => {
 const updateChart = () => {
   if (!chart || !props.data) return
 
-  const series = props.metrics.map(metric => ({
-    name: metricConfig[metric]?.name || metric,
-    type: 'line',
-    data: props.data[metric] || [],
-    smooth: true,
-    itemStyle: { color: metricConfig[metric]?.color || '#999' }
-  }))
-
-  const yAxisUnit = props.metrics.length > 0
-    ? metricConfig[props.metrics[0]]?.unit || ''
-    : ''
+  const series = [
+    {
+      name: '最高温度',
+      type: 'line',
+      data: props.data.temp_max || [],
+      smooth: true,
+      symbol: 'circle',
+      symbolSize: 8,
+      lineStyle: {
+        width: 3,
+        color: colors.temp_max
+      },
+      itemStyle: {
+        color: colors.temp_max
+      },
+      areaStyle: {
+        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+          { offset: 0, color: 'rgba(233, 20, 20, 0.3)' },
+          { offset: 1, color: 'rgba(233, 20, 20, 0.05)' }
+        ])
+      }
+    },
+    {
+      name: '最低温度',
+      type: 'line',
+      data: props.data.temp_min || [],
+      smooth: true,
+      symbol: 'circle',
+      symbolSize: 8,
+      lineStyle: {
+        width: 3,
+        color: colors.temp_min
+      },
+      itemStyle: {
+        color: colors.temp_min
+      },
+      areaStyle: {
+        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+          { offset: 0, color: 'rgba(11, 139, 219, 0.3)' },
+          { offset: 1, color: 'rgba(11, 139, 219, 0.05)' }
+        ])
+      }
+    }
+  ]
 
   chart.setOption({
     tooltip: {
-      trigger: 'axis'
+      trigger: 'axis',
+      backgroundColor: 'rgba(255, 255, 255, 0.95)',
+      borderColor: '#ddd',
+      borderWidth: 1,
+      textStyle: {
+        color: '#333'
+      },
+      formatter: (params) => {
+        const date = params[0].axisValue
+        let html = `<div style="font-weight:600;margin-bottom:8px">${date}</div>`
+        params.forEach(p => {
+          html += `<div style="display:flex;justify-content:space-between;gap:20px">
+            <span>${p.seriesName}</span>
+            <span style="font-weight:600">${p.value}°C</span>
+          </div>`
+        })
+        return html
+      }
     },
     legend: {
-      data: props.metrics.map(m => metricConfig[m]?.name || m)
+      data: ['最高温度', '最低温度'],
+      top: 10,
+      textStyle: {
+        color: '#666'
+      }
     },
     xAxis: {
       type: 'category',
-      data: props.data.dates || [],
+      data: (props.data.dates || []).map(d => {
+        // 格式化为 mm/dd
+        if (!d) return ''
+        const parts = d.split('-')
+        return `${parts[1]}/${parts[2]}`
+      }),
+      axisLine: {
+        lineStyle: { color: '#ddd' }
+      },
       axisLabel: {
-        rotate: 45
+        color: '#666',
+        rotate: 0
+      },
+      axisTick: {
+        show: false
       }
     },
     yAxis: {
       type: 'value',
-      name: yAxisUnit
+      name: '温度 (°C)',
+      nameTextStyle: {
+        color: '#666'
+      },
+      axisLine: {
+        show: false
+      },
+      axisLabel: {
+        color: '#666',
+        formatter: '{value}°'
+      },
+      splitLine: {
+        lineStyle: {
+          color: '#eee',
+          type: 'dashed'
+        }
+      }
     },
     series,
     grid: {
-      bottom: 80
+      top: 50,
+      left: 60,
+      right: 30,
+      bottom: 60
     }
   })
 }
@@ -89,6 +169,6 @@ onUnmounted(() => {
 <style scoped>
 .weather-chart {
   width: 100%;
-  height: 400px;
+  height: 300px;
 }
 </style>

@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>城市天气详情 - Mockup</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* shadcn/ui 风格的 CSS 变量 */
+        :root {
+            --background: 0 0% 100%;
+            --foreground: 222.2 84% 4.9%;
+            --card: 0 0% 100%;
+            --card-foreground: 222.2 84% 4.9%;
+            --popover: 0 0% 100%;
+            --popover-foreground: 222.2 84% 4.9%;
+            --primary: 222.2 47.4% 11.2%;
+            --primary-foreground: 210 40% 98%;
+            --secondary: 210 40% 96.1%;
+            --secondary-foreground: 222.2 47.4% 11.2%;
+            --muted: 210 40% 96.1%;
+            --muted-foreground: 215.4 16.3% 46.9%;
+            --accent: 210 40% 96.1%;
+            --accent-foreground: 222.2 47.4% 11.2%;
+            --destructive: 0 84.2% 60.2%;
+            --destructive-foreground: 210 40% 98%;
+            --border: 214.3 31.8% 91.4%;
+            --input: 214.3 31.8% 91.4%;
+            --ring: 222.2 84% 4.9%;
+            --radius: 0.5rem;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: hsl(var(--background));
+            color: hsl(var(--foreground));
+        }
+
+        /* Card 样式 */
+        .card {
+            background-color: hsl(var(--card));
+            color: hsl(var(--card-foreground));
+            border: 1px solid hsl(var(--border));
+            border-radius: var(--radius);
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+        }
+
+        /* Button 样式 */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: var(--radius);
+            font-size: 0.875rem;
+            font-weight: 500;
+            height: 2.25rem;
+            padding: 0 1rem;
+            transition: all 0.15s ease;
+            cursor: pointer;
+        }
+
+        .btn-primary {
+            background-color: hsl(var(--primary));
+            color: hsl(var(--primary-foreground));
+            border: none;
+        }
+
+        .btn-primary:hover {
+            background-color: hsl(222.2 47.4% 15%);
+        }
+
+        .btn-secondary {
+            background-color: hsl(var(--secondary));
+            color: hsl(var(--secondary-foreground));
+            border: 1px solid hsl(var(--border));
+        }
+
+        .btn-secondary:hover {
+            background-color: hsl(210 40% 90%);
+        }
+
+        .btn-ghost {
+            background-color: transparent;
+            color: hsl(var(--foreground));
+            border: none;
+        }
+
+        .btn-ghost:hover {
+            background-color: hsl(var(--accent));
+        }
+
+        /* Badge 样式 */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            border-radius: 9999px;
+            padding: 0.125rem 0.625rem;
+            font-size: 0.75rem;
+            font-weight: 500;
+            transition: all 0.15s ease;
+        }
+
+        .badge-primary {
+            background-color: hsl(var(--primary));
+            color: hsl(var(--primary-foreground));
+        }
+
+        .badge-secondary {
+            background-color: hsl(var(--secondary));
+            color: hsl(var(--secondary-foreground));
+        }
+
+        /* Skeleton loading */
+        .skeleton {
+            background: linear-gradient(90deg, hsl(var(--muted)) 25%, hsl(var(--accent)) 50%, hsl(var(--muted)) 75%);
+            background-size: 200% 100%;
+            animation: skeleton-loading 1.5s ease-in-out infinite;
+        }
+
+        @keyframes skeleton-loading {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        /* Scroll Area */
+        .scroll-area {
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: hsl(var(--muted)) transparent;
+        }
+
+        .scroll-area::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .scroll-area::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .scroll-area::-webkit-scrollbar-thumb {
+            background-color: hsl(var(--muted));
+            border-radius: 4px;
+        }
+
+        /* Separator */
+        .separator {
+            height: 1px;
+            background-color: hsl(var(--border));
+            margin: 1rem 0;
+        }
+
+        /* Weather icon colors */
+        .weather-sunny { color: #f59e0b; }
+        .weather-cloudy { color: #94a3b8; }
+        .weather-rainy { color: #3b82f6; }
+        .weather-snowy { color: #06b6d4; }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Header -->
+    <header class="bg-white border-b border-gray-200 sticky top-0 z-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center gap-4">
+                    <button class="btn btn-ghost" onclick="history.back()">
+                        <i class="fas fa-arrow-left mr-2"></i>
+                        返回
+                    </button>
+                    <div class="separator w-px h-6 mx-2"></div>
+                    <h1 class="text-xl font-semibold">北京 - 历史天气</h1>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="badge badge-secondary">
+                        <i class="fas fa-map-marker-alt mr-1"></i>
+                        北京市
+                    </span>
+                    <span class="badge badge-primary">
+                        <i class="fas fa-cloud-sun mr-1"></i>
+                        晴
+                    </span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Stats Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+            <!-- Temperature Stat -->
+            <div class="card p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-gray-500">今日温度</p>
+                        <p class="text-2xl font-bold mt-1">18°C</p>
+                        <p class="text-xs text-gray-400 mt-1">最高 22° / 最低 14°</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-full bg-orange-100 flex items-center justify-center">
+                        <i class="fas fa-temperature-half text-orange-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Humidity Stat -->
+            <div class="card p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-gray-500">湿度</p>
+                        <p class="text-2xl font-bold mt-1">65%</p>
+                        <p class="text-xs text-gray-400 mt-1">适宜</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center">
+                        <i class="fas fa-droplet text-blue-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Wind Stat -->
+            <div class="card p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-gray-500">风速</p>
+                        <p class="text-2xl font-bold mt-1">12 km/h</p>
+                        <p class="text-xs text-gray-400 mt-1">东北风</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-full bg-green-100 flex items-center justify-center">
+                        <i class="fas fa-wind text-green-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Visibility Stat -->
+            <div class="card p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-gray-500">能见度</p>
+                        <p class="text-2xl font-bold mt-1">10 km</p>
+                        <p class="text-xs text-gray-400 mt-1">良好</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-full bg-purple-100 flex items-center justify-center">
+                        <i class="fas fa-eye text-purple-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Chart Section (2/3 width) -->
+            <div class="lg:col-span-2">
+                <div class="card">
+                    <div class="p-6 border-b border-gray-200">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h2 class="text-lg font-semibold">温度趋势</h2>
+                                <p class="text-sm text-gray-500 mt-1">最近14天温度变化</p>
+                            </div>
+                            <div class="flex gap-2">
+                                <button class="btn btn-secondary">
+                                    <i class="fas fa-calendar-alt mr-2"></i>
+                                    14天
+                                </button>
+                                <button class="btn btn-ghost">
+                                    <i class="fas fa-download mr-2"></i>
+                                    导出
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="p-6">
+                        <canvas id="temperatureChart" height="300"></canvas>
+                    </div>
+                </div>
+
+                <!-- Additional Charts -->
+                <div class="grid grid-cols-2 gap-4 mt-6">
+                    <div class="card p-6">
+                        <h3 class="text-sm font-semibold mb-4">湿度变化</h3>
+                        <canvas id="humidityChart" height="150"></canvas>
+                    </div>
+                    <div class="card p-6">
+                        <h3 class="text-sm font-semibold mb-4">天气分布</h3>
+                        <canvas id="weatherDistribution" height="150"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Weather List Section (1/3 width) -->
+            <div class="lg:col-span-1">
+                <div class="card h-full">
+                    <div class="p-6 border-b border-gray-200">
+                        <div class="flex items-center justify-between">
+                            <h2 class="text-lg font-semibold">最近天气</h2>
+                            <span class="badge badge-secondary">7天</span>
+                        </div>
+                    </div>
+                    <div class="scroll-area p-6 max-h-[600px]">
+                        <!-- Weather Cards -->
+                        <div class="space-y-4">
+                            <!-- Day 1 -->
+                            <div class="card p-4 hover:shadow-md transition-shadow cursor-pointer">
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-10 h-10 rounded-full bg-orange-100 flex items-center justify-center">
+                                            <i class="fas fa-sun weather-sunny"></i>
+                                        </div>
+                                        <div>
+                                            <p class="font-medium">今天</p>
+                                            <p class="text-sm text-gray-500">晴</p>
+                                        </div>
+                                    </div>
+                                    <div class="text-right">
+                                        <p class="font-semibold">22° / 14°</p>
+                                        <p class="text-xs text-gray-400">湿度 65%</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Day 2 -->
+                            <div class="card p-4 hover:shadow-md transition-shadow cursor-pointer">
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center">
+                                            <i class="fas fa-cloud weather-cloudy"></i>
+                                        </div>
+                                        <div>
+                                            <p class="font-medium">明天</p>
+                                            <p class="text-sm text-gray-500">多云</p>
+                                        </div>
+                                    </div>
+                                    <div class="text-right">
+                                        <p class="font-semibold">20° / 12°</p>
+                                        <p class="text-xs text-gray-400">湿度 70%</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Day 3 -->
+                            <div class="card p-4 hover:shadow-md transition-shadow cursor-pointer">
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center">
+                                            <i class="fas fa-cloud-rain weather-rainy"></i>
+                                        </div>
+                                        <div>
+                                            <p class="font-medium">后天</p>
+                                            <p class="text-sm text-gray-500">小雨</p>
+                                        </div>
+                                    </div>
+                                    <div class="text-right">
+                                        <p class="font-semibold">18° / 10°</p>
+                                        <p class="text-xs text-gray-400">湿度 85%</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Day 4 -->
+                            <div class="card p-4 hover:shadow-md transition-shadow cursor-pointer">
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center">
+                                            <i class="fas fa-cloud-showers-heavy weather-rainy"></i>
+                                        </div>
+                                        <div>
+                                            <p class="font-medium">周六</p>
+                                            <p class="text-sm text-gray-500">中雨</p>
+                                        </div>
+                                    </div>
+                                    <div class="text-right">
+                                        <p class="font-semibold">16° / 9°</p>
+                                        <p class="text-xs text-gray-400">湿度 90%</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Day 5 -->
+                            <div class="card p-4 hover:shadow-md transition-shadow cursor-pointer">
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center">
+                                            <i class="fas fa-cloud weather-cloudy"></i>
+                                        </div>
+                                        <div>
+                                            <p class="font-medium">周日</p>
+                                            <p class="text-sm text-gray-500">多云转晴</p>
+                                        </div>
+                                    </div>
+                                    <div class="text-right">
+                                        <p class="font-semibold">19° / 11°</p>
+                                        <p class="text-xs text-gray-400">湿度 75%</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Day 6 -->
+                            <div class="card p-4 hover:shadow-md transition-shadow cursor-pointer">
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-10 h-10 rounded-full bg-orange-100 flex items-center justify-center">
+                                            <i class="fas fa-sun weather-sunny"></i>
+                                        </div>
+                                        <div>
+                                            <p class="font-medium">周一</p>
+                                            <p class="text-sm text-gray-500">晴</p>
+                                        </div>
+                                    </div>
+                                    <div class="text-right">
+                                        <p class="font-semibold">23° / 15°</p>
+                                        <p class="text-xs text-gray-400">湿度 60%</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Day 7 -->
+                            <div class="card p-4 hover:shadow-md transition-shadow cursor-pointer">
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-10 h-10 rounded-full bg-orange-100 flex items-center justify-center">
+                                            <i class="fas fa-sun weather-sunny"></i>
+                                        </div>
+                                        <div>
+                                            <p class="font-medium">周二</p>
+                                            <p class="text-sm text-gray-500">晴</p>
+                                        </div>
+                                    </div>
+                                    <div class="text-right">
+                                        <p class="font-semibold">25° / 16°</p>
+                                        <p class="text-xs text-gray-400">湿度 55%</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer Info -->
+        <div class="card mt-8 p-6">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-4">
+                    <i class="fas fa-info-circle text-gray-400"></i>
+                    <div>
+                        <p class="text-sm font-medium">数据来源：和风天气 API</p>
+                        <p class="text-xs text-gray-500 mt-1">最后更新：2026-04-06 15:30</p>
+                    </div>
+                </div>
+                <button class="btn btn-primary">
+                    <i class="fas fa-sync-alt mr-2"></i>
+                    刷新数据
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Charts Script -->
+    <script>
+        // Temperature Chart
+        const tempCtx = document.getElementById('temperatureChart').getContext('2d');
+        new Chart(tempCtx, {
+            type: 'line',
+            data: {
+                labels: ['3/23', '3/24', '3/25', '3/26', '3/27', '3/28', '3/29', '3/30', '3/31', '4/1', '4/2', '4/3', '4/4', '4/5'],
+                datasets: [{
+                    label: '最高温度',
+                    data: [20, 22, 19, 18, 21, 23, 24, 22, 20, 18, 19, 20, 22, 23],
+                    borderColor: '#ef4444',
+                    backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                }, {
+                    label: '最低温度',
+                    data: [12, 14, 11, 10, 13, 15, 16, 14, 12, 10, 11, 12, 14, 15],
+                    borderColor: '#3b82f6',
+                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: false,
+                        title: {
+                            display: true,
+                            text: '温度 (°C)'
+                        }
+                    }
+                }
+            }
+        });
+
+        // Humidity Chart
+        const humidityCtx = document.getElementById('humidityChart').getContext('2d');
+        new Chart(humidityCtx, {
+            type: 'bar',
+            data: {
+                labels: ['今天', '明天', '后天', '周六', '周日', '周一', '周二'],
+                datasets: [{
+                    label: '湿度',
+                    data: [65, 70, 85, 90, 75, 60, 55],
+                    backgroundColor: 'rgba(59, 130, 246, 0.6)',
+                    borderColor: '#3b82f6',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        title: {
+                            display: true,
+                            text: '湿度 (%)'
+                        }
+                    }
+                }
+            }
+        });
+
+        // Weather Distribution
+        const distCtx = document.getElementById('weatherDistribution').getContext('2d');
+        new Chart(distCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['晴', '多云', '雨'],
+                datasets: [{
+                    data: [3, 2, 2],
+                    backgroundColor: ['#f59e0b', '#94a3b8', '#3b82f6'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>

@@ -150,8 +150,9 @@ class TestWeatherService:
                 record_date=date.today() - timedelta(days=i + 1),
                 temp_max=20 + i,
                 temp_min=10 + i,
-                humidity_avg=60 + i,
-                weather_text="晴" if i % 2 == 0 else "多云"
+                humidity=60 + i,
+                text_day="晴" if i % 2 == 0 else "多云",
+                icon_day="100" if i % 2 == 0 else "101"
             ))
 
         result = service.get_weather_trend(sample_city.id, days=7)

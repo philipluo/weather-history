@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.api import weather_router, cities_router, admin_router, health_router
+from app.api.predictions import router as predictions_router
 from app.database import init_db
 
 
@@ -36,6 +37,7 @@ app.include_router(health_router)
 app.include_router(cities_router)
 app.include_router(weather_router)
 app.include_router(admin_router)
+app.include_router(predictions_router)
 
 
 @app.get("/")

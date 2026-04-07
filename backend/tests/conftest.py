@@ -73,8 +73,9 @@ def sample_weather(db_session, sample_city):
         temp_max=22.5,
         temp_min=12.3,
         temp_avg=17.4,
-        humidity_avg=65,
-        weather_text="晴"
+        humidity=65,
+        text_day="晴",
+        icon_day="100"
     )
     db_session.add(weather)
     db_session.commit()

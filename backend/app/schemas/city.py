@@ -20,6 +20,9 @@ class CityCreate(CityBase):
 class CityResponse(CityBase):
     id: int
     created_at: datetime
+    is_favorite: bool = False
+    record_count: Optional[int] = 0
+    latest_date: Optional[str] = None
 
     model_config = ConfigDict(from_attributes=True)
 

@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>城市天气详情 - v0.2 Mockup</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* shadcn/ui 风格的 CSS 变量 */
+        :root {
+            --background: 0 0% 100%;
+            --foreground: 222.2 84% 4.9%;
+            --card: 0 0% 100%;
+            --card-foreground: 222.2 84% 4.9%;
+            --primary: 222.2 47.4% 11.2%;
+            --primary-foreground: 210 40% 98%;
+            --secondary: 210 40% 96.1%;
+            --secondary-foreground: 222.2 47.4% 11.2%;
+            --muted: 210 40% 96.1%;
+            --muted-foreground: 215.4 16.3% 46.9%;
+            --accent: 210 40% 96.1%;
+            --accent-foreground: 222.2 47.4% 11.2%;
+            --border: 214.3 31.8% 91.4%;
+            --radius: 0.5rem;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: hsl(var(--background));
+            color: hsl(var(--foreground));
+        }
+
+        /* Card 样式 */
+        .card {
+            background-color: hsl(var(--card));
+            color: hsl(var(--card-foreground));
+            border: 1px solid hsl(var(--border));
+            border-radius: var(--radius);
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+        }
+
+        /* Button 样式 */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: var(--radius);
+            font-size: 0.875rem;
+            font-weight: 500;
+            height: 2.25rem;
+            padding: 0 1rem;
+            transition: all 0.15s ease;
+            cursor: pointer;
+        }
+
+        .btn-primary {
+            background-color: hsl(var(--primary));
+            color: hsl(var(--primary-foreground));
+            border: none;
+        }
+
+        .btn-ghost {
+            background-color: transparent;
+            color: hsl(var(--foreground));
+            border: none;
+        }
+
+        .btn-ghost:hover {
+            background-color: hsl(var(--accent));
+        }
+
+        /* Badge 样式 */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            border-radius: 9999px;
+            padding: 0.125rem 0.625rem;
+            font-size: 0.75rem;
+            font-weight: 500;
+            transition: all 0.15s ease;
+        }
+
+        .badge-primary {
+            background-color: hsl(var(--primary));
+            color: hsl(var(--primary-foreground));
+        }
+
+        .badge-secondary {
+            background-color: hsl(var(--secondary));
+            color: hsl(var(--secondary-foreground));
+        }
+
+        /* Toggle Switch 样式 */
+        .toggle-switch {
+            position: relative;
+            width: 60px;
+            height: 28px;
+            background-color: hsl(var(--muted));
+            border-radius: 14px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        .toggle-switch.active {
+            background-color: hsl(var(--primary));
+        }
+
+        .toggle-switch::before {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 24px;
+            height: 24px;
+            background-color: white;
+            border-radius: 12px;
+            transition: transform 0.3s;
+        }
+
+        .toggle-switch.active::before {
+            transform: translateX(32px);
+        }
+
+        /* Weather Card Mini 样式 */
+        .weather-card-mini {
+            transition: all 0.3s ease;
+            height: 180px;
+        }
+
+        .weather-card-mini.compact {
+            flex: 1;
+            min-width: 0;
+            padding: 0.75rem;
+        }
+
+        .weather-card-mini.detail {
+            flex: 0 0 180px;
+            width: 180px;
+            padding: 1rem;
+            height: auto;
+        }
+
+        .weather-card-mini.is-today {
+            border: 2px solid #3b82f6;
+            background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+            position: relative;
+        }
+
+        .weather-card-mini.is-today::before {
+            content: '';
+            position: absolute;
+            inset: -2px;
+            border-radius: calc(var(--radius) + 2px);
+            background: linear-gradient(135deg, #3b82f6, #60a5fa);
+            z-index: -1;
+            opacity: 0.3;
+        }
+
+        .weather-card-mini:hover {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            transform: translateY(-2px);
+        }
+
+        /* 精简版卡片内部布局优化 */
+        .weather-card-mini.compact .card-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-around;
+            height: 100%;
+        }
+
+        .weather-card-mini.compact .card-date {
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+
+        .weather-card-mini.compact .card-icon {
+            width: 36px;
+            height: 36px;
+            font-size: 1.125rem;
+            flex-shrink: 0;
+        }
+
+        .weather-card-mini.compact .card-weather {
+            font-size: 0.75rem;
+        }
+
+        .weather-card-mini.compact .card-temp {
+            font-size: 0.875rem;
+        }
+
+        .weather-card-mini.compact .collection-hint {
+            font-size: 0.6rem;
+        }
+
+        /* Scroll Area */
+        .cards-scroll-container {
+            overflow-x: auto;
+            overflow-y: hidden;
+            scrollbar-width: thin;
+            scrollbar-color: hsl(var(--muted)) transparent;
+        }
+
+        .cards-scroll-container::-webkit-scrollbar {
+            height: 8px;
+        }
+
+        .cards-scroll-container::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .cards-scroll-container::-webkit-scrollbar-thumb {
+            background-color: hsl(var(--muted));
+            border-radius: 4px;
+        }
+
+        /* Collection Hint */
+        .collection-hint {
+            font-size: 0.65rem;
+            color: hsl(var(--muted-foreground));
+            opacity: 0.8;
+        }
+
+        /* Divider */
+        .divider {
+            height: 1px;
+            background-color: hsl(var(--border));
+            margin: 0.5rem 0;
+        }
+
+        /* Weather icon colors */
+        .weather-sunny { color: #f59e0b; }
+        .weather-cloudy { color: #94a3b8; }
+        .weather-rainy { color: #3b82f6; }
+
+        /* Navigation Arrow */
+        .nav-arrow {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: hsl(var(--secondary));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            border: 1px solid hsl(var(--border));
+        }
+
+        .nav-arrow:hover {
+            background-color: hsl(var(--primary));
+            color: hsl(var(--primary-foreground));
+        }
+
+        .nav-arrow.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Header -->
+    <header class="bg-white border-b border-gray-200 sticky top-0 z-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center gap-4">
+                    <button class="btn btn-ghost" onclick="history.back()">
+                        <i class="fas fa-arrow-left mr-2"></i>
+                        返回
+                    </button>
+                    <div class="h-6 w-px bg-gray-300 mx-2"></div>
+                    <h1 class="text-xl font-semibold">北京 - 天气详情</h1>
+                </div>
+                <div class="flex items-center gap-4">
+                    <!-- Toggle Switch -->
+                    <div class="flex items-center gap-3">
+                        <span class="text-sm font-medium" id="toggle-label">精简版</span>
+                        <div class="toggle-switch" id="detail-toggle" onclick="toggleDetail()">
+                        </div>
+                        <span class="text-sm font-medium">详情版</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- 上半部分：天气卡片横向展示 -->
+        <div class="card mb-6">
+            <div class="p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-lg font-semibold">天气卡片</h2>
+                    <div class="text-sm text-gray-500" id="date-range-info">
+                        2026-04-01 ~ 2026-04-10 (共 10 天)
+                    </div>
+                </div>
+
+                <!-- Cards Container -->
+                <div class="flex items-center gap-4">
+                    <!-- Left Arrow -->
+                    <div class="nav-arrow" onclick="shiftLeft()">
+                        <i class="fas fa-chevron-left"></i>
+                    </div>
+
+                    <!-- Cards Scroll Area -->
+                    <div class="cards-scroll-container flex-1" id="cards-scroll-area">
+                        <div class="flex gap-3 h-full" id="weather-cards-container">
+                            <!-- 精简版卡片示例 -->
+                            <!-- Card 1: 4/1 -->
+                            <div class="weather-card-mini card compact">
+                                <div class="card-content">
+                                    <div class="card-date">4/1</div>
+                                    <div class="w-12 h-12 rounded-full bg-gray-100 flex items-center justify-center card-icon">
+                                        <i class="fas fa-cloud weather-cloudy"></i>
+                                    </div>
+                                    <div class="card-weather">多云</div>
+                                    <div class="card-temp font-semibold">
+                                        <span class="text-red-600">15°</span>
+                                        <span class="text-blue-600 ml-1">8°</span>
+                                    </div>
+                                    <div class="collection-hint">collected by 3/29</div>
+                                </div>
+                            </div>
+
+                            <!-- Card 2: 4/2 -->
+                            <div class="weather-card-mini card compact">
+                                <div class="card-content">
+                                    <div class="card-date">4/2</div>
+                                    <div class="w-12 h-12 rounded-full bg-orange-100 flex items-center justify-center card-icon">
+                                        <i class="fas fa-sun weather-sunny"></i>
+                                    </div>
+                                    <div class="card-weather">晴</div>
+                                    <div class="card-temp font-semibold">
+                                        <span class="text-red-600">18°</span>
+                                        <span class="text-blue-600 ml-1">10°</span>
+                                    </div>
+                                    <div class="collection-hint">collected by 3/30</div>
+                                </div>
+                            </div>
+
+                            <!-- Card 3: 4/3 -->
+                            <div class="weather-card-mini card compact">
+                                <div class="card-content">
+                                    <div class="card-date">4/3</div>
+                                    <div class="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center card-icon">
+                                        <i class="fas fa-cloud-rain weather-rainy"></i>
+                                    </div>
+                                    <div class="card-weather">小雨</div>
+                                    <div class="card-temp font-semibold">
+                                        <span class="text-red-600">12°</span>
+                                        <span class="text-blue-600 ml-1">8°</span>
+                                    </div>
+                                    <div class="collection-hint">collected by 3/31</div>
+                                </div>
+                            </div>
+
+                            <!-- Card 4: 4/4 -->
+                            <div class="weather-card-mini card compact">
+                                <div class="card-content">
+                                    <div class="card-date">4/4</div>
+                                    <div class="w-12 h-12 rounded-full bg-orange-100 flex items-center justify-center card-icon">
+                                        <i class="fas fa-sun weather-sunny"></i>
+                                    </div>
+                                    <div class="card-weather">晴</div>
+                                    <div class="card-temp font-semibold">
+                                        <span class="text-red-600">20°</span>
+                                        <span class="text-blue-600 ml-1">12°</span>
+                                    </div>
+                                    <div class="collection-hint">collected by 4/1</div>
+                                </div>
+                            </div>
+
+                            <!-- Card 5: 4/5 -->
+                            <div class="weather-card-mini card compact">
+                                <div class="card-content">
+                                    <div class="card-date">4/5</div>
+                                    <div class="w-12 h-12 rounded-full bg-orange-100 flex items-center justify-center card-icon">
+                                        <i class="fas fa-sun weather-sunny"></i>
+                                    </div>
+                                    <div class="card-weather">晴</div>
+                                    <div class="card-temp font-semibold">
+                                        <span class="text-red-600">22°</span>
+                                        <span class="text-blue-600 ml-1">14°</span>
+                                    </div>
+                                    <div class="collection-hint">collected by 4/2</div>
+                                </div>
+                            </div>
+
+                            <!-- Card 6: 4/6 (Today) -->
+                            <div class="weather-card-mini card compact is-today">
+                                <div class="card-content">
+                                    <div class="card-date">4/6</div>
+                                    <div class="badge badge-primary">今天</div>
+                                    <div class="w-12 h-12 rounded-full bg-orange-100 flex items-center justify-center card-icon">
+                                        <i class="fas fa-sun weather-sunny"></i>
+                                    </div>
+                                    <div class="card-weather">晴</div>
+                                    <div class="card-temp font-semibold">
+                                        <span class="text-red-600">18°</span>
+                                        <span class="text-blue-600 ml-1">4°</span>
+                                    </div>
+                                    <div class="collection-hint">collected by 4/4</div>
+                                </div>
+                            </div>
+
+                            <!-- Card 7: 4/7 -->
+                            <div class="weather-card-mini card compact">
+                                <div class="card-content">
+                                    <div class="card-date">4/7</div>
+                                    <div class="w-12 h-12 rounded-full bg-gray-100 flex items-center justify-center card-icon">
+                                        <i class="fas fa-cloud weather-cloudy"></i>
+                                    </div>
+                                    <div class="card-weather">多云</div>
+                                    <div class="card-temp font-semibold">
+                                        <span class="text-red-600">16°</span>
+                                        <span class="text-blue-600 ml-1">5°</span>
+                                    </div>
+                                    <div class="collection-hint">collected by 4/4</div>
+                                </div>
+                            </div>
+
+                            <!-- Card 8: 4/8 -->
+                            <div class="weather-card-mini card compact">
+                                <div class="card-content">
+                                    <div class="card-date">4/8</div>
+                                    <div class="w-12 h-12 rounded-full bg-gray-100 flex items-center justify-center card-icon">
+                                        <i class="fas fa-cloud weather-cloudy"></i>
+                                    </div>
+                                    <div class="card-weather">多云</div>
+                                    <div class="card-temp font-semibold">
+                                        <span class="text-red-600">20°</span>
+                                        <span class="text-blue-600 ml-1">11°</span>
+                                    </div>
+                                    <div class="collection-hint">collected by 4/5</div>
+                                </div>
+                            </div>
+
+                            <!-- Card 9: 4/9 -->
+                            <div class="weather-card-mini card compact">
+                                <div class="card-content">
+                                    <div class="card-date">4/9</div>
+                                    <div class="w-12 h-12 rounded-full bg-orange-100 flex items-center justify-center card-icon">
+                                        <i class="fas fa-sun weather-sunny"></i>
+                                    </div>
+                                    <div class="card-weather">晴</div>
+                                    <div class="card-temp font-semibold">
+                                        <span class="text-red-600">22°</span>
+                                        <span class="text-blue-600 ml-1">13°</span>
+                                    </div>
+                                    <div class="collection-hint">collected by 4/6</div>
+                                </div>
+                            </div>
+
+                            <!-- Card 10: 4/10 -->
+                            <div class="weather-card-mini card compact">
+                                <div class="card-content">
+                                    <div class="card-date">4/10</div>
+                                    <div class="w-12 h-12 rounded-full bg-orange-100 flex items-center justify-center card-icon">
+                                        <i class="fas fa-sun weather-sunny"></i>
+                                    </div>
+                                    <div class="card-weather">晴</div>
+                                    <div class="card-temp font-semibold">
+                                        <span class="text-red-600">24°</span>
+                                        <span class="text-blue-600 ml-1">15°</span>
+                                    </div>
+                                    <div class="collection-hint">collected by 4/7</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Arrow -->
+                    <div class="nav-arrow" onclick="shiftRight()">
+                        <i class="fas fa-chevron-right"></i>
+                    </div>
+                </div>
+
+                <!-- Date Range Info -->
+                <div class="mt-4 text-center text-sm text-gray-600">
+                    <i class="fas fa-info-circle mr-2"></i>
+                    过去5天 ←─────────── 当前日期(4/6) ───────────→ 未来(最多到有数据)
+                </div>
+            </div>
+        </div>
+
+        <!-- 下半部分：温度趋势折线图 -->
+        <div class="card">
+            <div class="p-6 border-b border-gray-200">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-lg font-semibold">温度趋势</h2>
+                        <p class="text-sm text-gray-500 mt-1">当前卡片日期范围内的温度变化</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button class="btn btn-ghost">
+                            <i class="fas fa-download mr-2"></i>
+                            导出
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="p-6">
+                <canvas id="temperatureChart" height="300"></canvas>
+            </div>
+        </div>
+
+        <!-- Footer Info -->
+        <div class="card mt-6 p-6">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-4">
+                    <i class="fas fa-info-circle text-gray-400"></i>
+                    <div>
+                        <p class="text-sm font-medium">数据来源：和风天气 API</p>
+                        <p class="text-xs text-gray-500 mt-1">最后更新：2026-04-06 15:30</p>
+                    </div>
+                </div>
+                <button class="btn btn-primary">
+                    <i class="fas fa-sync-alt mr-2"></i>
+                    刷新数据
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Scripts -->
+    <script>
+        let isDetailMode = false;
+
+        // Toggle Detail Mode
+        function toggleDetail() {
+            isDetailMode = !isDetailMode;
+            const toggle = document.getElementById('detail-toggle');
+            const label = document.getElementById('toggle-label');
+            const cards = document.querySelectorAll('.weather-card-mini');
+
+            toggle.classList.toggle('active');
+            label.textContent = isDetailMode ? '详情版' : '精简版';
+
+            cards.forEach(card => {
+                if (isDetailMode) {
+                    card.classList.remove('compact');
+                    card.classList.add('detail');
+                    showDetailContent(card);
+                } else {
+                    card.classList.remove('detail');
+                    card.classList.add('compact');
+                    showCompactContent(card);
+                }
+            });
+        }
+
+        // Show Detail Content
+        function showDetailContent(card) {
+            const date = card.querySelector('.card-date')?.textContent || card.querySelector('.text-sm')?.textContent || '';
+            const iconEl = card.querySelector('.card-icon i') || card.querySelector('.rounded-full i');
+            const icon = iconEl ? iconEl.className : 'fas fa-sun';
+            const weatherText = card.querySelector('.card-weather')?.textContent || card.querySelector('.text-xs')?.textContent || '';
+            const tempsEl = card.querySelector('.card-temp') || card.querySelector('.font-semibold');
+            const temps = tempsEl ? tempsEl.textContent : '18° 4°';
+            const collection = card.querySelector('.collection-hint')?.textContent || '';
+
+            card.innerHTML = `
+                <div class="text-sm">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="font-semibold">${date}</span>
+                        ${card.classList.contains('is-today') ? '<span class="badge badge-primary">今天</span>' : ''}
+                    </div>
+                    <div class="flex items-center gap-2 mb-3">
+                        <div class="w-10 h-10 rounded-full bg-orange-100 flex items-center justify-center">
+                            <i class="${icon}"></i>
+                        </div>
+                        <span class="text-xs">${weatherText}</span>
+                    </div>
+                    <div class="text-lg font-semibold mb-3">
+                        ${temps.split(' ')[0]}C <span class="text-sm">${temps.split(' ')[1]}C</span>
+                    </div>
+                    <div class="divider"></div>
+                    <div class="space-y-2 text-xs">
+                        <div class="flex justify-between">
+                            <span>湿度:</span>
+                            <span>15%</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>降水:</span>
+                            <span>0.0mm</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>气压:</span>
+                            <span>1015mb</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>能见度:</span>
+                            <span>25km</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>云量:</span>
+                            <span>1%</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>UV指数:</span>
+                            <span>7</span>
+                        </div>
+                    </div>
+                    <div class="divider"></div>
+                    <div class="space-y-2 text-xs">
+                        <div class="flex justify-between">
+                            <span>北风 1-3级</span>
+                            <span>16km/h</span>
+                        </div>
+                    </div>
+                    <div class="divider"></div>
+                    <div class="space-y-2 text-xs">
+                        <div class="flex justify-between">
+                            <span>日出:</span>
+                            <span>05:52</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>日落:</span>
+                            <span>18:43</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>月相:</span>
+                            <span>亏凸月</span>
+                        </div>
+                    </div>
+                    <div class="collection-hint mt-2">${collection}</div>
+                </div>
+            `;
+        }
+
+        // Show Compact Content
+        function showCompactContent(card) {
+            const date = card.querySelector('.card-date')?.textContent || card.querySelector('.text-sm')?.textContent || '';
+            const iconEl = card.querySelector('.card-icon i') || card.querySelector('.rounded-full i');
+            const icon = iconEl ? iconEl.className : 'fas fa-sun';
+            const weatherText = card.querySelector('.card-weather')?.textContent || card.querySelector('.text-xs')?.textContent || '';
+            const tempsEl = card.querySelector('.card-temp') || card.querySelector('.font-semibold');
+            const temps = tempsEl ? tempsEl.textContent : '18° 4°';
+            const collection = card.querySelector('.collection-hint')?.textContent || '';
+
+            card.innerHTML = `
+                <div class="card-content">
+                    <div class="card-date">${date}</div>
+                    ${card.classList.contains('is-today') ? '<div class="badge badge-primary">今天</div>' : ''}
+                    <div class="w-12 h-12 rounded-full bg-orange-100 flex items-center justify-center card-icon">
+                        <i class="${icon}"></i>
+                    </div>
+                    <div class="card-weather">${weatherText}</div>
+                    <div class="card-temp font-semibold">
+                        <span class="text-red-600">${temps.split('°')[0]}°</span>
+                        <span class="text-blue-600 ml-1">${temps.split('°')[1] || '4°'}</span>
+                    </div>
+                    <div class="collection-hint">${collection}</div>
+                </div>
+            `;
+        }
+
+        // Shift Left
+        function shiftLeft() {
+            console.log('Shift left by 5 days');
+            // 实际应用中会更新日期范围并重新加载数据
+        }
+
+        // Shift Right
+        function shiftRight() {
+            console.log('Shift right by 5 days');
+            // 实际应用中会更新日期范围并重新加载数据
+        }
+
+        // Temperature Chart
+        const tempCtx = document.getElementById('temperatureChart').getContext('2d');
+        new Chart(tempCtx, {
+            type: 'line',
+            data: {
+                labels: ['4/1', '4/2', '4/3', '4/4', '4/5', '4/6', '4/7', '4/8', '4/9', '4/10'],
+                datasets: [{
+                    label: '最高温度',
+                    data: [15, 18, 12, 20, 22, 18, 16, 20, 22, 24],
+                    borderColor: '#ef4444',
+                    backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                    tension: 0.4,
+                    fill: true,
+                    pointRadius: 6,
+                    pointHoverRadius: 8
+                }, {
+                    label: '最低温度',
+                    data: [8, 10, 8, 12, 14, 4, 5, 11, 13, 15],
+                    borderColor: '#3b82f6',
+                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                    tension: 0.4,
+                    fill: true,
+                    pointRadius: 6,
+                    pointHoverRadius: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                        labels: {
+                            usePointStyle: true,
+                            padding: 20
+                        }
+                    },
+                    tooltip: {
+                        mode: 'index',
+                        intersect: false,
+                        callbacks: {
+                            label: function(context) {
+                                return context.dataset.label + ': ' + context.parsed.y + '°C';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: false,
+                        title: {
+                            display: true,
+                            text: '温度 (°C)',
+                            font: {
+                                size: 14,
+                                weight: 'bold'
+                            }
+                        },
+                        grid: {
+                            color: 'rgba(0, 0, 0, 0.05)'
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        }
+                    }
+                },
+                interaction: {
+                    mode: 'nearest',
+                    axis: 'x',
+                    intersect: false
+                }
+            }
+        });
+    </script>
+</body>
+</html>

@@ -4,8 +4,8 @@
       <div class="card-header">
         <span>{{ weather.record_date }}</span>
         <el-tag>
-          <i :class="'qi-' + (weather.weather_icon || '999')" class="weather-icon"></i>
-          {{ weather.weather_text }}
+          <img :src="getIconUrl(weather.icon_day)" class="weather-icon" />
+          {{ weather.text_day }}
         </el-tag>
       </div>
     </template>
@@ -16,7 +16,7 @@
       </div>
       <div class="info-row">
         <span>平均温度: {{ weather.temp_avg }}°C</span>
-        <span>湿度: {{ weather.humidity_avg }}%</span>
+        <span>湿度: {{ weather.humidity }}%</span>
       </div>
     </div>
   </el-card>
@@ -29,6 +29,11 @@ defineProps({
     required: true
   }
 })
+
+const getIconUrl = (icon) => {
+  if (!icon) return '/QWeather-Icons-1.8.0/icons/999.svg'
+  return `/QWeather-Icons-1.8.0/icons/${icon}.svg`
+}
 </script>
 
 <style scoped>
@@ -43,6 +48,8 @@ defineProps({
 }
 
 .weather-icon {
+  width: 20px;
+  height: 20px;
   margin-right: 5px;
 }
 

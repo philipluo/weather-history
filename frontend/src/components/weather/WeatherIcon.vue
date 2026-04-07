@@ -1,5 +1,5 @@
 <template>
-  <i :class="iconClass" :style="{ fontSize: size + 'px', color: color }"></i>
+  <img :src="iconUrl" :style="{ width: size + 'px', height: size + 'px' }" />
 </template>
 
 <script setup>
@@ -13,22 +13,16 @@ const props = defineProps({
   size: {
     type: Number,
     default: 32
-  },
-  color: {
-    type: String,
-    default: '#409eff'
   }
 })
 
-const iconClass = computed(() => {
-  // qweather-icons 使用 qi-{code} 格式
-  return `qi-${props.code || '999'}`
+const iconUrl = computed(() => {
+  return `/QWeather-Icons-1.8.0/icons/${props.code || '999'}.svg`
 })
 </script>
 
 <style scoped>
-i {
+img {
   display: inline-block;
-  line-height: 1;
 }
 </style>

@@ -1,0 +1,125 @@
+# backend/app/repositories/prediction_repo.py
+from typing import List, Optional
+from datetime import date
+from sqlalchemy.orm import Session
+from sqlalchemy import and_
+from app.models.prediction import PredictionRecord
+
+
+class PredictionRepository:
+    """预测数据访问层"""
+
+    def __init__(self, db: Session):
+        self.db = db
+
+    def get_by_id(self, record_id: int) -> Optional[PredictionRecord]:
+        """根据ID获取预测记录"""
+        return self.db.query(PredictionRecord).filter(PredictionRecord.id == record_id).first()
+
+    def get_by_city_and_dates(
+        self,
+        city_id: int,
+        target_date: date,
+        prediction_date: date
+    ) -> Optional[PredictionRecord]:
+        """根据城市ID、目标日期和预测日期获取预测记录"""
+        return self.db.query(PredictionRecord).filter(
+            and_(
+                PredictionRecord.city_id == city_id,
+                PredictionRecord.target_date == target_date,
+                PredictionRecord.prediction_date == prediction_date
+            )
+        ).first()
+
+    def get_by_city_and_target(
+        self,
+        city_id: int,
+        target_date: date
+    ) -> List[PredictionRecord]:
+        """获取某城市某日期的所有预测记录（按预测日期排序）"""
+        return self.db.query(PredictionRecord).filter(
+            and_(
+                PredictionRecord.city_id == city_id,
+                PredictionRecord.target_date == target_date
+            )
+        ).order_by(PredictionRecord.prediction_date.asc()).all()
+
+    def get_latest_for_target(
+        self,
+        city_id: int,
+        target_date: date
+    ) -> Optional[PredictionRecord]:
+        """获取某城市某日期的最新预测记录"""
+        return self.db.query(PredictionRecord).filter(
+            and_(
+                PredictionRecord.city_id == city_id,
+                PredictionRecord.target_date == target_date
+            )
+        ).order_by(PredictionRecord.prediction_date.desc()).first()
+
+    def get_by_prediction_date(
+        self,
+        city_id: int,
+        prediction_date: date
+    ) -> List[PredictionRecord]:
+        """获取某城市某采集日期的所有预测记录（3天数据）"""
+        return self.db.query(PredictionRecord).filter(
+            and_(
+                PredictionRecord.city_id == city_id,
+                PredictionRecord.prediction_date == prediction_date
+            )
+        ).order_by(PredictionRecord.target_date.asc()).all()
+
+    def get_date_range(
+        self,
+        city_id: int,
+        start_date: Optional[date] = None,
+        end_date: Optional[date] = None
+    ) -> List[PredictionRecord]:
+        """获取日期范围内的预测记录"""
+        query = self.db.query(PredictionRecord).filter(PredictionRecord.city_id == city_id)
+
+        if start_date:
+            query = query.filter(PredictionRecord.target_date >= start_date)
+        if end_date:
+            query = query.filter(PredictionRecord.target_date <= end_date)
+
+        return query.order_by(PredictionRecord.target_date.asc()).all()
+
+    def create(self, record: PredictionRecord) -> PredictionRecord:
+        """创建预测记录"""
+        self.db.add(record)
+        self.db.commit()
+        self.db.refresh(record)
+        return record
+
+    def create_or_skip(self, record: PredictionRecord) -> PredictionRecord:
+        """创建预测记录（如果已存在则跳过）"""
+        existing = self.get_by_city_and_dates(
+            record.city_id,
+            record.target_date,
+            record.prediction_date
+        )
+        if existing:
+            return existing
+        return self.create(record)
+
+    def delete(self, record_id: int) -> bool:
+        """删除预测记录"""
+        record = self.get_by_id(record_id)
+        if record:
+            self.db.delete(record)
+            self.db.commit()
+            return True
+        return False
+
+    def count(self, city_id: Optional[int] = None) -> int:
+        """获取记录数量"""
+        query = self.db.query(PredictionRecord)
+        if city_id:
+            query = query.filter(PredictionRecord.city_id == city_id)
+        return query.count()
+
+    def count_all(self) -> int:
+        """获取总记录数"""
+        return self.db.query(PredictionRecord).count()

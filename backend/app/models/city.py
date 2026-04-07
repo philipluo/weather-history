@@ -15,8 +15,12 @@ class City(Base):
     latitude = Column(Float)
     longitude = Column(Float)
     is_capital = Column(Boolean, default=False)
+    is_favorite = Column(Boolean, default=False)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
     weather_records = relationship(
         "WeatherRecord", back_populates="city", cascade="all, delete-orphan"
+    )
+    prediction_records = relationship(
+        "PredictionRecord", back_populates="city", cascade="all, delete-orphan"
     )
