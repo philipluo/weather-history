@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_db_dep
 from app.services.prediction_service import PredictionService
-from app.schemas.prediction import PredictionListResponse, PredictionAccuracyResponse
+from app.schemas.prediction import PredictionListResponse, PredictionAccuracyResponse, PredictionMatrixResponse
 
 router = APIRouter(prefix="/api/predictions", tags=["predictions"])
 
@@ -47,5 +47,25 @@ def get_prediction_accuracy(
     service = PredictionService(db)
     try:
         return service.get_accuracy_analysis(city_id, days)
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
+
+@router.get("/{city_id}/matrix", response_model=PredictionMatrixResponse)
+def get_prediction_matrix(
+    city_id: int,
+    limit: int = Query(7, ge=1, le=20, description="显示次数"),
+    db: Session = Depends(get_db_dep)
+):
+    """获取预测矩阵数据
+
+    返回阶梯型矩阵数据，每次采集为一行，包含3天的预测。
+    采集日期按升序排列（最早的在上）。
+
+    用于前端展示阶梯型预测矩阵视图。
+    """
+    service = PredictionService(db)
+    try:
+        return service.get_prediction_matrix(city_id, limit)
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))
