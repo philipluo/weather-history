@@ -7,3 +7,7 @@ export const getPredictionsByDate = (cityId, targetDate) =>
 // 获取预测准确度分析
 export const getPredictionAccuracy = (cityId, days = 30) =>
   api.get(`/predictions/${cityId}/accuracy`, { params: { days } })
+
+// 获取预测矩阵数据
+export const getPredictionMatrix = (cityId, limit = 7) =>
+  api.get(`/predictions/${cityId}/matrix`, { params: { limit } })

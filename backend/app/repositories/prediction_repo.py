@@ -123,3 +123,53 @@ class PredictionRepository:
     def count_all(self) -> int:
         """获取总记录数"""
         return self.db.query(PredictionRecord).count()
+
+    def get_matrix(self, city_id: int, limit: int = 7) -> List[dict]:
+        """获取预测矩阵数据
+
+        Args:
+            city_id: 城市ID
+            limit: 显示次数，默认7
+
+        Returns:
+            [
+                {
+                    "prediction_date": date,
+                    "predictions": [PredictionRecord, ...]
+                },
+                ...
+            ]
+        """
+        from sqlalchemy import distinct
+
+        # 1. 获取最近 limit 个不同的 prediction_date（升序排列）
+        dates_query = self.db.query(distinct(PredictionRecord.prediction_date)).filter(
+            PredictionRecord.city_id == city_id
+        ).order_by(PredictionRecord.prediction_date.asc()).limit(limit)
+
+        dates = [row[0] for row in dates_query.all()]
+
+        # 2. 对每个 prediction_date 获取其预测数据
+        matrix = []
+        for pred_date in dates:
+            predictions = self.db.query(PredictionRecord).filter(
+                and_(
+                    PredictionRecord.city_id == city_id,
+                    PredictionRecord.prediction_date == pred_date
+                )
+            ).order_by(PredictionRecord.target_date.asc()).all()
+
+            matrix.append({
+                "prediction_date": pred_date,
+                "predictions": predictions
+            })
+
+        return matrix
+
+    def count_prediction_dates(self, city_id: int) -> int:
+        """获取某城市的采集次数（不同 prediction_date 的数量）"""
+        from sqlalchemy import distinct, func
+
+        return self.db.query(func.count(distinct(PredictionRecord.prediction_date))).filter(
+            PredictionRecord.city_id == city_id
+        ).scalar() or 0

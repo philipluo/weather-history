@@ -51,6 +51,13 @@
           <el-icon><ArrowRight /></el-icon>
         </div>
       </div>
+
+      <!-- Matrix Link -->
+      <div class="matrix-link-wrapper">
+        <router-link :to="`/city/${cityId}/matrix`" class="matrix-link">
+          查看预测矩阵 →
+        </router-link>
+      </div>
     </div>
 
     <!-- 下半部分：温度趋势折线图 -->
@@ -103,6 +110,9 @@ const city = ref(null)
 const weatherList = ref([])
 const trendData = ref({})
 const showDetail = ref(false)
+
+// 城市ID
+const cityId = computed(() => parseInt(route.params.id))
 
 // 日期范围控制
 const visibleDays = 10
@@ -315,6 +325,27 @@ onMounted(() => {
 
 .cards-scroll.detail-mode {
   gap: 16px;
+}
+
+.matrix-link-wrapper {
+  margin-top: 16px;
+  text-align: center;
+}
+
+.matrix-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 16px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #2563eb;
+  text-decoration: none;
+  border-radius: 6px;
+  transition: all 0.15s ease;
+}
+
+.matrix-link:hover {
+  background-color: #dbeafe;
 }
 
 .cards-footer {

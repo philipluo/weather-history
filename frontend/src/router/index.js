@@ -4,6 +4,7 @@ import CityDetail from '@/views/CityDetail.vue'
 import TrendAnalysis from '@/views/TrendAnalysis.vue'
 import PredictionHistory from '@/views/PredictionHistory.vue'
 import PredictionAccuracy from '@/views/PredictionAccuracy.vue'
+import PredictionMatrix from '@/views/PredictionMatrix.vue'
 
 const routes = [
   {
@@ -35,6 +36,12 @@ const routes = [
     name: 'PredictionAccuracy',
     component: PredictionAccuracy,
     meta: { title: '准确度分析' }
+  },
+  {
+    path: '/city/:id/matrix',
+    name: 'PredictionMatrix',
+    component: PredictionMatrix,
+    meta: { title: '预测矩阵' }
   }
 ]
 

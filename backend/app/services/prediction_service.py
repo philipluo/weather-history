@@ -12,7 +12,10 @@ from app.schemas.prediction import (
     PredictionResponse,
     PredictionAccuracyResponse,
     PredictionAccuracyDetail,
-    PredictionAccuracyByLeadDays
+    PredictionAccuracyByLeadDays,
+    PredictionMatrixResponse,
+    PredictionMatrixRow,
+    PredictionMatrixItem
 )
 
 
@@ -184,4 +187,54 @@ class PredictionService:
             total_predictions=total_comparisons,
             by_lead_days=by_lead_days_response,
             details=details
+        )
+
+    def get_prediction_matrix(
+        self,
+        city_id: int,
+        limit: int = 7
+    ) -> PredictionMatrixResponse:
+        """获取预测矩阵数据
+
+        Args:
+            city_id: 城市ID
+            limit: 显示次数，默认7，范围1-20
+
+        Returns:
+            PredictionMatrixResponse
+        """
+        # 验证城市存在
+        city = self.city_repo.get_by_id(city_id)
+        if not city:
+            raise ValueError(f"城市 ID {city_id} 不存在")
+
+        # 限制范围
+        if limit < 1:
+            limit = 1
+        elif limit > 20:
+            limit = 20
+
+        # 获取矩阵数据
+        matrix_data = self.prediction_repo.get_matrix(city_id, limit)
+
+        # 统计总采集次数
+        total_fetches = self.prediction_repo.count_prediction_dates(city_id)
+
+        # 构建响应
+        matrix_rows = []
+        for row_data in matrix_data:
+            predictions = [
+                PredictionMatrixItem.model_validate(p)
+                for p in row_data["predictions"]
+            ]
+            matrix_rows.append(PredictionMatrixRow(
+                prediction_date=row_data["prediction_date"],
+                predictions=predictions
+            ))
+
+        return PredictionMatrixResponse(
+            city_id=city_id,
+            city_name=city.name,
+            total_fetches=total_fetches,
+            matrix=matrix_rows
         )
