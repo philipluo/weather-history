@@ -218,7 +218,7 @@ const getCityColor = (id) => {
 
 const handleToggleFavorite = async (city) => {
   try {
-    await toggleFavorite(city.id)
+    await toggleFavorite(city.qweather_id)
     // 更新本地状态并重新排序
     city.is_favorite = !city.is_favorite
     // 重新加载列表以正确排序
@@ -250,7 +250,7 @@ const loadStats = async () => {
 }
 
 const goToCity = (city) => {
-  router.push(`/city/${city.id}`)
+  router.push(`/city/${city.qweather_id}`)
 }
 
 const goTo = (path) => {

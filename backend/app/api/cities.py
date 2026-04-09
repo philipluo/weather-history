@@ -33,13 +33,13 @@ def search_cities(
     return service.search(keyword, province)
 
 
-@router.get("/{city_id}", response_model=CityResponse)
-def get_city(city_id: int, db: Session = Depends(get_db_dep)):
+@router.get("/{qweather_id}", response_model=CityResponse)
+def get_city(qweather_id: str, db: Session = Depends(get_db_dep)):
     """获取城市详情"""
     service = CityService(db)
-    city = service.get_by_id(city_id)
+    city = service.get_by_qweather_id(qweather_id)
     if not city:
-        raise HTTPException(status_code=404, detail=f"城市 ID {city_id} 不存在")
+        raise HTTPException(status_code=404, detail=f"城市 qweather_id {qweather_id} 不存在")
     return CityResponse.model_validate(city)
 
 
@@ -51,21 +51,21 @@ def create_city(city_data: CityCreate, db: Session = Depends(get_db_dep)):
     return CityResponse.model_validate(city)
 
 
-@router.delete("/{city_id}")
-def delete_city(city_id: int, db: Session = Depends(get_db_dep)):
+@router.delete("/{qweather_id}")
+def delete_city(qweather_id: str, db: Session = Depends(get_db_dep)):
     """删除城市"""
     service = CityService(db)
-    success = service.delete(city_id)
+    success = service.delete_by_qweather_id(qweather_id)
     if not success:
-        raise HTTPException(status_code=404, detail=f"城市 ID {city_id} 不存在")
-    return {"success": True, "message": f"城市 ID {city_id} 已删除"}
+        raise HTTPException(status_code=404, detail=f"城市 qweather_id {qweather_id} 不存在")
+    return {"success": True, "message": f"城市 qweather_id {qweather_id} 已删除"}
 
 
-@router.post("/{city_id}/favorite")
-def toggle_favorite(city_id: int, db: Session = Depends(get_db_dep)):
+@router.post("/{qweather_id}/favorite")
+def toggle_favorite(qweather_id: str, db: Session = Depends(get_db_dep)):
     """切换城市收藏状态"""
     service = CityService(db)
-    city = service.toggle_favorite(city_id)
+    city = service.toggle_favorite_by_qweather_id(qweather_id)
     if not city:
-        raise HTTPException(status_code=404, detail=f"城市 ID {city_id} 不存在")
+        raise HTTPException(status_code=404, detail=f"城市 qweather_id {qweather_id} 不存在")
     return {"success": True, "is_favorite": city.is_favorite}

@@ -37,11 +37,23 @@
     <!-- Matrix Container -->
     <div class="matrix-container shadcn-card" v-loading="loading">
       <div v-if="matrixData && matrixData.matrix.length > 0" class="matrix-content">
+        <!-- 日期 Header 行 -->
+        <div class="matrix-header">
+          <div class="header-spacer"></div>
+          <div
+            v-for="date in allTargetDates"
+            :key="date"
+            class="header-date"
+          >
+            {{ formatDate(date) }}
+          </div>
+        </div>
+
+        <!-- 数据行 -->
         <div
-          v-for="(row, rowIndex) in matrixData.matrix"
+          v-for="row in matrixRows"
           :key="row.prediction_date"
           class="matrix-row"
-          :style="{ marginLeft: rowIndex * offsetUnit + 'px' }"
         >
           <!-- 采集日期标签 -->
           <div class="date-label shadcn-card" :class="{ 'detail-mode': showDetail }">
@@ -49,54 +61,57 @@
             <div class="label-date">{{ formatDate(row.prediction_date) }}</div>
           </div>
 
-          <!-- 预测卡片 -->
-          <div
-            v-for="pred in row.predictions"
-            :key="pred.target_date"
-            class="prediction-card shadcn-card"
-            :class="{ compact: !showDetail, detail: showDetail }"
-          >
-            <!-- 精简版 -->
-            <div v-if="!showDetail" class="card-content">
-              <div class="card-date">{{ formatDate(pred.target_date) }}</div>
-              <div class="icon-circle">
-                <img :src="getIconUrl(pred.icon_day)" class="weather-icon-compact" />
-              </div>
-              <div class="card-weather">{{ pred.text_day || '-' }}</div>
-              <div class="card-temp">
-                <span class="temp-max">{{ formatTemp(pred.temp_max) }}°</span>
-                <span class="temp-min">{{ formatTemp(pred.temp_min) }}°</span>
-              </div>
-            </div>
-
-            <!-- 详情版 -->
-            <div v-else class="card-detail-content">
-              <div class="detail-header">
-                <span class="detail-date">{{ formatDate(pred.target_date) }}</span>
-              </div>
-              <div class="detail-icon-row">
-                <div class="icon-circle-small">
-                  <img :src="getIconUrl(pred.icon_day)" class="weather-icon-detail" />
+          <!-- 预测卡片（按列位置放置） -->
+          <template v-for="(cell, colIndex) in row.cells" :key="colIndex">
+            <div v-if="cell" class="cell-wrapper">
+              <div
+                class="prediction-card shadcn-card"
+                :class="{ compact: !showDetail, detail: showDetail }"
+              >
+                <!-- 精简版 -->
+                <div v-if="!showDetail" class="card-content">
+                  <div class="card-date">{{ formatDate(cell.target_date) }}</div>
+                  <div class="icon-circle">
+                    <img :src="getIconUrl(cell.icon_day)" class="weather-icon-compact" />
+                  </div>
+                  <div class="card-weather">{{ cell.text_day || '-' }}</div>
+                  <div class="card-temp">
+                    <span class="temp-max">{{ formatTemp(cell.temp_max) }}°</span>
+                    <span class="temp-min">{{ formatTemp(cell.temp_min) }}°</span>
+                  </div>
                 </div>
-                <span class="detail-weather-text">{{ pred.text_day || '-' }}</span>
-              </div>
-              <div class="detail-temp-row">
-                <span class="temp-max">{{ formatTemp(pred.temp_max) }}°C</span>
-                <span class="temp-min">{{ formatTemp(pred.temp_min) }}°C</span>
-              </div>
-              <div class="shadcn-divider"></div>
-              <div class="detail-data-grid">
-                <div class="detail-row"><span>湿度:</span><span>{{ formatInt(pred.humidity) }}%</span></div>
-                <div class="detail-row"><span>降水:</span><span>{{ formatPrecip(pred.precip) }}mm</span></div>
-                <div class="detail-row"><span>气压:</span><span>{{ formatInt(pred.pressure) }}mb</span></div>
-                <div class="detail-row"><span>能见度:</span><span>{{ formatInt(pred.vis) }}km</span></div>
-              </div>
-              <div class="shadcn-divider"></div>
-              <div class="detail-data-grid">
-                <div class="detail-row"><span>{{ pred.wind_dir_day || '-' }} {{ pred.wind_scale_day || '-' }}</span><span>{{ formatInt(pred.wind_speed_day) }}km/h</span></div>
+
+                <!-- 详情版 -->
+                <div v-else class="card-detail-content">
+                  <div class="detail-header">
+                    <span class="detail-date">{{ formatDate(cell.target_date) }}</span>
+                  </div>
+                  <div class="detail-icon-row">
+                    <div class="icon-circle-small">
+                      <img :src="getIconUrl(cell.icon_day)" class="weather-icon-detail" />
+                    </div>
+                    <span class="detail-weather-text">{{ cell.text_day || '-' }}</span>
+                  </div>
+                  <div class="detail-temp-row">
+                    <span class="temp-max">{{ formatTemp(cell.temp_max) }}°C</span>
+                    <span class="temp-min">{{ formatTemp(cell.temp_min) }}°C</span>
+                  </div>
+                  <div class="shadcn-divider"></div>
+                  <div class="detail-data-grid">
+                    <div class="detail-row"><span>湿度:</span><span>{{ formatInt(cell.humidity) }}%</span></div>
+                    <div class="detail-row"><span>降水:</span><span>{{ formatPrecip(cell.precip) }}mm</span></div>
+                    <div class="detail-row"><span>气压:</span><span>{{ formatInt(cell.pressure) }}mb</span></div>
+                    <div class="detail-row"><span>能见度:</span><span>{{ formatInt(cell.vis) }}km</span></div>
+                  </div>
+                  <div class="shadcn-divider"></div>
+                  <div class="detail-data-grid">
+                    <div class="detail-row"><span>{{ cell.wind_dir_day || '-' }} {{ cell.wind_scale_day || '-' }}</span><span>{{ formatInt(cell.wind_speed_day) }}km/h</span></div>
+                  </div>
+                </div>
               </div>
             </div>
-          </div>
+            <div v-else class="cell-empty"></div>
+          </template>
         </div>
       </div>
 
@@ -129,13 +144,42 @@ const showDetail = ref(false)
 
 const cityName = computed(() => cityInfo.value?.name || '')
 
-const cityId = computed(() => parseInt(route.params.id))
+const qweatherId = computed(() => route.params.id)
 
-// 偏移量单位：卡片宽度 + gap
-const offsetUnit = computed(() => showDetail.value ? 172 : 172)
+// 计算所有 target_date（去重并排序）
+const allTargetDates = computed(() => {
+  if (!matrixData.value?.matrix) return []
+
+  const dateSet = new Set()
+  matrixData.value.matrix.forEach(row => {
+    row.predictions.forEach(pred => {
+      dateSet.add(pred.target_date)
+    })
+  })
+
+  return Array.from(dateSet).sort()
+})
+
+// 构建矩阵行数据，每行包含所有列位置的卡片
+const matrixRows = computed(() => {
+  if (!matrixData.value?.matrix) return []
+
+  return matrixData.value.matrix.map(row => {
+    // 为每个 target_date 创建对应的单元格
+    const cells = allTargetDates.value.map(targetDate => {
+      const pred = row.predictions.find(p => p.target_date === targetDate)
+      return pred || null
+    })
+
+    return {
+      prediction_date: row.prediction_date,
+      cells
+    }
+  })
+})
 
 const goBack = () => {
-  router.push(`/city/${cityId.value}`)
+  router.push(`/city/${qweatherId.value}`)
 }
 
 const formatDate = (dateStr) => {
@@ -166,7 +210,7 @@ const getIconUrl = (icon) => {
 
 const loadCity = async () => {
   try {
-    cityInfo.value = await getCity(cityId.value)
+    cityInfo.value = await getCity(qweatherId.value)
   } catch (error) {
     console.error('加载城市信息失败:', error)
   }
@@ -175,7 +219,7 @@ const loadCity = async () => {
 const loadMatrix = async () => {
   loading.value = true
   try {
-    matrixData.value = await getPredictionMatrix(cityId.value, limit.value)
+    matrixData.value = await getPredictionMatrix(qweatherId.value, limit.value)
   } catch (error) {
     console.error('加载预测矩阵失败:', error)
   } finally {
@@ -273,19 +317,41 @@ onMounted(() => {
   overflow-x: auto;
 }
 
+/* Matrix Header */
+.matrix-header {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding-left: 0;
+}
+
+.header-spacer {
+  width: 80px;
+  min-width: 80px;
+}
+
+.header-date {
+  width: 160px;
+  min-width: 160px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+  color: #374151;
+  padding: 8px 0;
+}
+
 /* Matrix Row */
 .matrix-row {
   display: flex;
   gap: 12px;
   margin-bottom: 12px;
-  transition: margin-left 0.3s ease;
+  align-items: stretch;
 }
 
-/* Date Label */
+/* Date Label - 不设固定高度，让flex拉伸 */
 .date-label {
   width: 80px;
   min-width: 80px;
-  height: 200px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -293,11 +359,6 @@ onMounted(() => {
   text-align: center;
   padding: 8px;
   background-color: #f9fafb;
-}
-
-.date-label.detail-mode {
-  height: auto;
-  min-height: 280px;
 }
 
 .label-text {
@@ -312,19 +373,28 @@ onMounted(() => {
   color: #1f2937;
 }
 
-/* Prediction Card - match WeatherCardMini styles */
-.prediction-card {
+/* Cell Wrapper - 填充行高 */
+.cell-wrapper {
   width: 160px;
   min-width: 160px;
-  max-width: 160px;
-  flex-shrink: 0;
+  display: flex;
+  align-items: stretch;
+}
+
+.cell-empty {
+  width: 160px;
+  min-width: 160px;
+  min-height: 200px;
+}
+
+/* Prediction Card */
+.prediction-card {
+  width: 100%;
+  height: 100%;
+  min-height: 200px;
 }
 
 /* Compact mode */
-.prediction-card.compact {
-  height: 200px;
-}
-
 .prediction-card.compact .card-content {
   display: flex;
   flex-direction: column;
@@ -374,10 +444,6 @@ onMounted(() => {
 }
 
 /* Detail mode */
-.prediction-card.detail {
-  height: auto;
-}
-
 .prediction-card.detail .card-detail-content {
   padding: 10px;
 }
@@ -485,10 +551,6 @@ onMounted(() => {
     flex-direction: column;
     align-items: flex-start;
     gap: 12px;
-  }
-
-  .matrix-row {
-    flex-wrap: wrap;
   }
 }
 </style>

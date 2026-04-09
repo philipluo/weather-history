@@ -4,60 +4,57 @@ from datetime import date
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.database import Base, SessionLocal, engine
+from app.database import Base
 from app.models import City, WeatherRecord, FetchLog
 from app.repositories import CityRepository, WeatherRepository
 
 
 @pytest.fixture(scope="function")
-def client():
-    """创建测试客户端"""
-    # 创建测试数据库表
+def client(db_session):
+    """创建测试客户端 - 使用独立的测试数据库"""
+    # 使用 db_session 的 engine
+    engine = db_session.get_bind()
     Base.metadata.create_all(bind=engine)
 
     client = TestClient(app)
 
     yield client
 
-    # 清理测试数据
+    # 清理测试数据库表
     Base.metadata.drop_all(bind=engine)
 
 
 @pytest.fixture
-def setup_data():
-    """初始化测试数据"""
-    db = SessionLocal()
-    try:
-        # 创建城市
-        city = City(
-            name="北京",
-            province="北京",
-            qweather_id="101010100",
-            latitude=39.9042,
-            longitude=116.4074,
-            is_capital=True
-        )
-        db.add(city)
-        db.commit()
-        db.refresh(city)
+def setup_data(db_session):
+    """初始化测试数据 - 使用测试数据库"""
+    # 创建城市
+    city = City(
+        name="北京",
+        province="北京",
+        qweather_id="101010100",
+        latitude=39.9042,
+        longitude=116.4074,
+        is_capital=True
+    )
+    db_session.add(city)
+    db_session.commit()
+    db_session.refresh(city)
 
-        # 创建天气记录
-        weather = WeatherRecord(
-            city_id=city.id,
-            record_date=date(2026, 4, 6),
-            temp_max=22.5,
-            temp_min=12.3,
-            temp_avg=17.4,
-            humidity=65,
-            text_day="晴",
-            icon_day="100"
-        )
-        db.add(weather)
-        db.commit()
+    # 创建天气记录
+    weather = WeatherRecord(
+        city_id=city.id,
+        record_date=date(2026, 4, 6),
+        temp_max=22.5,
+        temp_min=12.3,
+        temp_avg=17.4,
+        humidity=65,
+        text_day="晴",
+        icon_day="100"
+    )
+    db_session.add(weather)
+    db_session.commit()
 
-        yield {"city": city, "weather": weather}
-    finally:
-        db.close()
+    return {"city": city, "weather": weather}
 
 
 class TestHealthAPI:
@@ -101,16 +98,16 @@ class TestCitiesAPI:
 
     def test_get_city_by_id(self, client, setup_data):
         """测试获取城市详情"""
-        city_id = setup_data["city"].id
-        response = client.get(f"/api/cities/{city_id}")
+        qweather_id = setup_data["city"].qweather_id
+        response = client.get(f"/api/cities/{qweather_id}")
         assert response.status_code == 200
         data = response.json()
-        assert data["id"] == city_id
+        assert data["qweather_id"] == qweather_id
         assert data["name"] == "北京"
 
     def test_get_city_not_found(self, client):
         """测试获取不存在城市"""
-        response = client.get("/api/cities/999")
+        response = client.get("/api/cities/999999999")
         assert response.status_code == 404
 
     def test_create_city(self, client):
@@ -133,8 +130,8 @@ class TestCitiesAPI:
 
     def test_delete_city(self, client, setup_data):
         """测试删除城市"""
-        city_id = setup_data["city"].id
-        response = client.delete(f"/api/cities/{city_id}")
+        qweather_id = setup_data["city"].qweather_id
+        response = client.delete(f"/api/cities/{qweather_id}")
         assert response.status_code == 200
         data = response.json()
         assert data["success"] is True
@@ -145,8 +142,8 @@ class TestWeatherAPI:
 
     def test_get_weather(self, client, setup_data):
         """测试查询天气"""
-        city_id = setup_data["city"].id
-        response = client.get(f"/api/weather/{city_id}")
+        qweather_id = setup_data["city"].qweather_id
+        response = client.get(f"/api/weather/{qweather_id}")
         assert response.status_code == 200
         data = response.json()
         assert data["total"] >= 1
@@ -155,9 +152,9 @@ class TestWeatherAPI:
 
     def test_get_weather_with_date_range(self, client, setup_data):
         """测试日期范围筛选"""
-        city_id = setup_data["city"].id
+        qweather_id = setup_data["city"].qweather_id
         response = client.get(
-            f"/api/weather/{city_id}?start_date=2026-04-01&end_date=2026-04-10"
+            f"/api/weather/{qweather_id}?start_date=2026-04-01&end_date=2026-04-10"
         )
         assert response.status_code == 200
         data = response.json()
@@ -165,27 +162,27 @@ class TestWeatherAPI:
 
     def test_get_weather_city_not_found(self, client):
         """测试查询不存在城市天气"""
-        response = client.get("/api/weather/999")
+        response = client.get("/api/weather/999999999")
         assert response.status_code == 404
 
     def test_get_weather_trend(self, client, setup_data):
         """测试获取天气趋势"""
-        city_id = setup_data["city"].id
-        response = client.get(f"/api/weather/trends/{city_id}?days=7")
+        qweather_id = setup_data["city"].qweather_id
+        response = client.get(f"/api/weather/trends/{qweather_id}?days=7")
         assert response.status_code == 200
         data = response.json()
         assert data["city_name"] == "北京"
 
     def test_get_weather_trend_days_validation(self, client, setup_data):
         """测试趋势天数验证"""
-        city_id = setup_data["city"].id
+        qweather_id = setup_data["city"].qweather_id
 
         # 测试天数超出范围会返回验证错误
-        response = client.get(f"/api/weather/trends/{city_id}?days=100")
+        response = client.get(f"/api/weather/trends/{qweather_id}?days=100")
         assert response.status_code == 422  # Validation error
 
         # 测试天数正常
-        response = client.get(f"/api/weather/trends/{city_id}?days=7")
+        response = client.get(f"/api/weather/trends/{qweather_id}?days=7")
         assert response.status_code == 200
         data = response.json()
         assert data["days"] == 7

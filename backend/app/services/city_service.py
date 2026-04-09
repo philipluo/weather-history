@@ -20,6 +20,10 @@ class CityService:
         """根据ID获取城市"""
         return self.repo.get_by_id(city_id)
 
+    def get_by_qweather_id(self, qweather_id: str) -> Optional[City]:
+        """根据和风天气ID获取城市"""
+        return self.repo.get_by_qweather_id(qweather_id)
+
     def get_paginated(self, page: int = 1, page_size: int = 20, province: Optional[str] = None) -> CityListResponse:
         """分页获取城市"""
         result = self.repo.get_paginated(page, page_size, province)
@@ -55,6 +59,13 @@ class CityService:
         """删除城市"""
         return self.repo.delete(city_id)
 
+    def delete_by_qweather_id(self, qweather_id: str) -> bool:
+        """根据和风天气ID删除城市"""
+        city = self.repo.get_by_qweather_id(qweather_id)
+        if city:
+            return self.repo.delete(city.id)
+        return False
+
     def count(self) -> int:
         """获取城市数量"""
         return self.repo.count()
@@ -62,3 +73,10 @@ class CityService:
     def toggle_favorite(self, city_id: int) -> Optional[City]:
         """切换城市收藏状态"""
         return self.repo.toggle_favorite(city_id)
+
+    def toggle_favorite_by_qweather_id(self, qweather_id: str) -> Optional[City]:
+        """根据和风天气ID切换城市收藏状态"""
+        city = self.repo.get_by_qweather_id(qweather_id)
+        if city:
+            return self.repo.toggle_favorite(city.id)
+        return None

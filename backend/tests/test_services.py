@@ -103,7 +103,7 @@ class TestWeatherService:
         """测试查询城市天气"""
         service = WeatherService(db_session)
 
-        result = service.get_weather_by_city(sample_city.id)
+        result = service.get_weather_by_city(sample_city.qweather_id)
         assert result.total >= 1
         assert result.city["name"] == sample_city.name
         assert len(result.data) >= 1
@@ -113,9 +113,9 @@ class TestWeatherService:
         service = WeatherService(db_session)
 
         with pytest.raises(ValueError) as exc_info:
-            service.get_weather_by_city(999)
+            service.get_weather_by_city("999999999")
 
-        assert "999 不存在" in str(exc_info.value)
+        assert "999999999 不存在" in str(exc_info.value)
 
     def test_get_weather_by_city_with_date_range(self, db_session, sample_city):
         """测试日期范围筛选"""
@@ -131,7 +131,7 @@ class TestWeatherService:
             ))
 
         result = service.get_weather_by_city(
-            sample_city.id,
+            sample_city.qweather_id,
             start_date=date(2026, 3, 3),
             end_date=date(2026, 3, 7)
         )
@@ -155,7 +155,7 @@ class TestWeatherService:
                 icon_day="100" if i % 2 == 0 else "101"
             ))
 
-        result = service.get_weather_trend(sample_city.id, days=7)
+        result = service.get_weather_trend(sample_city.qweather_id, days=7)
         assert result.city_name == sample_city.name
         assert len(result.dates) == 7
         assert "晴" in result.weather_stats
@@ -165,11 +165,11 @@ class TestWeatherService:
         service = WeatherService(db_session)
 
         # 天数超过最大值
-        result = service.get_weather_trend(sample_city.id, days=100)
+        result = service.get_weather_trend(sample_city.qweather_id, days=100)
         assert result.days == 90
 
         # 天数小于最小值
-        result = service.get_weather_trend(sample_city.id, days=0)
+        result = service.get_weather_trend(sample_city.qweather_id, days=0)
         assert result.days == 1
 
 

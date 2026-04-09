@@ -2,6 +2,7 @@
 import pytest
 import os
 import sys
+import tempfile
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
@@ -10,26 +11,16 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from app.database import Base
 from app.models import City, WeatherRecord, FetchLog
-from app.config import Settings
-
-
-@pytest.fixture(scope="session")
-def test_settings():
-    """测试配置"""
-    return Settings(
-        QWEATHER_API_KEY="test_key",
-        DATABASE_URL="sqlite:///./data/test_weather.db",
-        RATE_LIMIT_MAX_REQUESTS=950,
-        RATE_LIMIT_PERIOD_HOURS=24,
-        ADMIN_API_KEY="test_admin_key"
-    )
 
 
 @pytest.fixture(scope="function")
-def db_session(test_settings):
-    """创建测试数据库会话"""
+def db_session():
+    """创建测试数据库会话 - 使用临时文件避免影响生产数据"""
+    # 使用临时文件作为测试数据库
+    db_fd, db_path = tempfile.mkstemp(suffix='.db')
+
     engine = create_engine(
-        test_settings.DATABASE_URL,
+        f"sqlite:///{db_path}",
         connect_args={"check_same_thread": False}
     )
     SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
@@ -44,6 +35,8 @@ def db_session(test_settings):
         session.close()
         # 清理测试数据库
         Base.metadata.drop_all(bind=engine)
+        os.close(db_fd)
+        os.unlink(db_path)
 
 
 @pytest.fixture

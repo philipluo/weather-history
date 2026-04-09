@@ -16,7 +16,7 @@ class WeatherService:
 
     def get_weather_by_city(
         self,
-        city_id: int,
+        qweather_id: str,
         start_date: Optional[date] = None,
         end_date: Optional[date] = None,
         page: int = 1,
@@ -24,11 +24,11 @@ class WeatherService:
     ) -> WeatherListResponse:
         """查询城市历史天气"""
         # 检查城市是否存在
-        city = self.city_repo.get_by_id(city_id)
+        city = self.city_repo.get_by_qweather_id(qweather_id)
         if not city:
-            raise ValueError(f"城市 ID {city_id} 不存在")
+            raise ValueError(f"城市 qweather_id {qweather_id} 不存在")
 
-        result = self.weather_repo.get_paginated(city_id, start_date, end_date, page, page_size)
+        result = self.weather_repo.get_paginated(city.id, start_date, end_date, page, page_size)
 
         return WeatherListResponse(
             total=result["total"],
@@ -38,12 +38,12 @@ class WeatherService:
             data=[WeatherResponse.model_validate(r) for r in result["data"]]
         )
 
-    def get_weather_trend(self, city_id: int, days: int = 7) -> WeatherTrendResponse:
+    def get_weather_trend(self, qweather_id: str, days: int = 7) -> WeatherTrendResponse:
         """获取天气趋势"""
         # 检查城市是否存在
-        city = self.city_repo.get_by_id(city_id)
+        city = self.city_repo.get_by_qweather_id(qweather_id)
         if not city:
-            raise ValueError(f"城市 ID {city_id} 不存在")
+            raise ValueError(f"城市 qweather_id {qweather_id} 不存在")
 
         # 限制天数范围
         if days < 1:
@@ -51,12 +51,12 @@ class WeatherService:
         elif days > 90:
             days = 90
 
-        result = self.weather_repo.get_trend(city_id, days)
+        result = self.weather_repo.get_trend(city.id, days)
 
         return WeatherTrendResponse(
             city_id=result["city_id"],
             city_name=result["city_name"],
-            days=result["days"],
+            days=days,  # 返回限制后的天数
             start_date=result["start_date"],
             end_date=result["end_date"],
             dates=result["dates"],

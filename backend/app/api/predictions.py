@@ -11,9 +11,9 @@ from app.schemas.prediction import PredictionListResponse, PredictionAccuracyRes
 router = APIRouter(prefix="/api/predictions", tags=["predictions"])
 
 
-@router.get("/{city_id}", response_model=PredictionListResponse)
+@router.get("/{qweather_id}", response_model=PredictionListResponse)
 def get_predictions(
-    city_id: int,
+    qweather_id: str,
     target_date: date = Query(..., description="目标日期"),
     db: Session = Depends(get_db_dep)
 ):
@@ -26,14 +26,14 @@ def get_predictions(
     """
     service = PredictionService(db)
     try:
-        return service.get_predictions_by_date(city_id, target_date)
+        return service.get_predictions_by_date(qweather_id, target_date)
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))
 
 
-@router.get("/{city_id}/accuracy", response_model=PredictionAccuracyResponse)
+@router.get("/{qweather_id}/accuracy", response_model=PredictionAccuracyResponse)
 def get_prediction_accuracy(
-    city_id: int,
+    qweather_id: str,
     days: int = Query(30, ge=1, le=90, description="分析天数"),
     db: Session = Depends(get_db_dep)
 ):
@@ -46,14 +46,14 @@ def get_prediction_accuracy(
     """
     service = PredictionService(db)
     try:
-        return service.get_accuracy_analysis(city_id, days)
+        return service.get_accuracy_analysis(qweather_id, days)
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))
 
 
-@router.get("/{city_id}/matrix", response_model=PredictionMatrixResponse)
+@router.get("/{qweather_id}/matrix", response_model=PredictionMatrixResponse)
 def get_prediction_matrix(
-    city_id: int,
+    qweather_id: str,
     limit: int = Query(7, ge=1, le=20, description="显示次数"),
     db: Session = Depends(get_db_dep)
 ):
@@ -66,6 +66,6 @@ def get_prediction_matrix(
     """
     service = PredictionService(db)
     try:
-        return service.get_prediction_matrix(city_id, limit)
+        return service.get_prediction_matrix(qweather_id, limit)
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))

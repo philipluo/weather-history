@@ -37,7 +37,7 @@ const handleSearch = async (queryString, cb) => {
 }
 
 const handleSelect = (item) => {
-  router.push(`/city/${item.id}`)
+  router.push(`/city/${item.qweather_id}`)
 }
 </script>
 

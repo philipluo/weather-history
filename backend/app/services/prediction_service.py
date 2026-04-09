@@ -29,18 +29,18 @@ class PredictionService:
 
     def get_predictions_by_date(
         self,
-        city_id: int,
+        qweather_id: str,
         target_date: date
     ) -> PredictionListResponse:
         """获取某城市某日期的所有预测记录"""
-        city = self.city_repo.get_by_id(city_id)
+        city = self.city_repo.get_by_qweather_id(qweather_id)
         if not city:
-            raise ValueError(f"城市 ID {city_id} 不存在")
+            raise ValueError(f"城市 qweather_id {qweather_id} 不存在")
 
-        predictions = self.prediction_repo.get_by_city_and_target(city_id, target_date)
+        predictions = self.prediction_repo.get_by_city_and_target(city.id, target_date)
 
         return PredictionListResponse(
-            city_id=city_id,
+            city_id=city.id,
             city_name=city.name,
             target_date=target_date,
             predictions=[PredictionResponse.model_validate(p) for p in predictions],
@@ -49,16 +49,18 @@ class PredictionService:
 
     def get_accuracy_analysis(
         self,
-        city_id: int,
+        qweather_id: str,
         days: int = 30
     ) -> PredictionAccuracyResponse:
         """分析预测准确度
 
         对比预测数据与实际采集的数据
         """
-        city = self.city_repo.get_by_id(city_id)
+        city = self.city_repo.get_by_qweather_id(qweather_id)
         if not city:
-            raise ValueError(f"城市 ID {city_id} 不存在")
+            raise ValueError(f"城市 qweather_id {qweather_id} 不存在")
+
+        city_id = city.id
 
         # 限制天数范围
         if days < 1:
@@ -191,22 +193,24 @@ class PredictionService:
 
     def get_prediction_matrix(
         self,
-        city_id: int,
+        qweather_id: str,
         limit: int = 7
     ) -> PredictionMatrixResponse:
         """获取预测矩阵数据
 
         Args:
-            city_id: 城市ID
+            qweather_id: 和风天气城市ID
             limit: 显示次数，默认7，范围1-20
 
         Returns:
             PredictionMatrixResponse
         """
         # 验证城市存在
-        city = self.city_repo.get_by_id(city_id)
+        city = self.city_repo.get_by_qweather_id(qweather_id)
         if not city:
-            raise ValueError(f"城市 ID {city_id} 不存在")
+            raise ValueError(f"城市 qweather_id {qweather_id} 不存在")
+
+        city_id = city.id
 
         # 限制范围
         if limit < 1:

@@ -54,7 +54,7 @@
 
       <!-- Matrix Link -->
       <div class="matrix-link-wrapper">
-        <router-link :to="`/city/${cityId}/matrix`" class="matrix-link">
+        <router-link :to="`/city/${qweatherId}/matrix`" class="matrix-link">
           查看预测矩阵 →
         </router-link>
       </div>
@@ -111,8 +111,8 @@ const weatherList = ref([])
 const trendData = ref({})
 const showDetail = ref(false)
 
-// 城市ID
-const cityId = computed(() => parseInt(route.params.id))
+// 和风天气城市ID
+const qweatherId = computed(() => route.params.id)
 
 // 日期范围控制
 const visibleDays = 10
