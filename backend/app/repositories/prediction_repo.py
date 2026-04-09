@@ -104,6 +104,48 @@ class PredictionRepository:
             return existing
         return self.create(record)
 
+    def upsert(self, record: PredictionRecord) -> PredictionRecord:
+        """创建或更新预测记录（INSERT OR REPLACE）"""
+        existing = self.get_by_city_and_dates(
+            record.city_id,
+            record.target_date,
+            record.prediction_date
+        )
+        if existing:
+            # 更新现有记录（覆盖所有字段）
+            existing.weather_json = record.weather_json
+            existing.temp_max = record.temp_max
+            existing.temp_min = record.temp_min
+            existing.temp_avg = record.temp_avg
+            existing.text_day = record.text_day
+            existing.text_night = record.text_night
+            existing.icon_day = record.icon_day
+            existing.icon_night = record.icon_night
+            existing.wind_dir_day = record.wind_dir_day
+            existing.wind_dir_night = record.wind_dir_night
+            existing.wind_scale_day = record.wind_scale_day
+            existing.wind_scale_night = record.wind_scale_night
+            existing.wind_speed_day = record.wind_speed_day
+            existing.wind_speed_night = record.wind_speed_night
+            existing.humidity = record.humidity
+            existing.precip = record.precip
+            existing.pressure = record.pressure
+            existing.vis = record.vis
+            existing.cloud = record.cloud
+            existing.uv_index = record.uv_index
+            existing.sunrise = record.sunrise
+            existing.sunset = record.sunset
+            existing.moonrise = record.moonrise
+            existing.moonset = record.moonset
+            existing.moon_phase = record.moon_phase
+            existing.moon_phase_icon = record.moon_phase_icon
+            existing.data_source = record.data_source
+            self.db.commit()
+            self.db.refresh(existing)
+            return existing
+        else:
+            return self.create(record)
+
     def delete(self, record_id: int) -> bool:
         """删除预测记录"""
         record = self.get_by_id(record_id)

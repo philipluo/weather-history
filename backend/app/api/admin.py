@@ -15,17 +15,22 @@ router = APIRouter(prefix="/api/admin", tags=["admin"])
 @router.post("/fetch", response_model=FetchResponse)
 async def trigger_fetch(
     city_id: int = None,
+    source: str = "qweather_api",
     db: Session = Depends(get_db_dep),
     _: bool = Depends(verify_admin_key)
 ):
     """触发数据采集
 
-    采集今天的天气预报数据（使用免费API）
+    采集今天的天气预报数据
 
     Args:
         city_id: 可选，指定城市ID。不传则采集所有城市
+        source: 数据源，可选 "qweather_api"（默认，3天预报）或 "weathercom"（7天预报）
     """
-    service = FetchService(db, use_mock=False)
+    if source not in ("qweather_api", "weathercom"):
+        raise HTTPException(status_code=400, detail="source must be 'qweather_api' or 'weathercom'")
+
+    service = FetchService(db, source=source, use_mock=False)
 
     # 生成任务 ID
     task_id = f"fetch_{date.today().strftime('%Y%m%d')}_{uuid.uuid4().hex[:8]}"

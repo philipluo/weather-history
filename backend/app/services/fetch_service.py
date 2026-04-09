@@ -1,10 +1,11 @@
 # backend/app/services/fetch_service.py
 import asyncio
 from datetime import date, timedelta, datetime
-from typing import List, Optional
+from typing import List, Optional, Literal
 from sqlalchemy.orm import Session
 
 from app.external.qweather import QWeatherClient, MockQWeatherClient
+from app.external.weathercom import WeatherComClient
 from app.utils.rate_limiter import RateLimiter, MockRateLimiter
 from app.repositories.city_repo import CityRepository
 from app.repositories.weather_repo import WeatherRepository
@@ -24,11 +25,13 @@ class FetchService:
     def __init__(
         self,
         db: Session,
+        source: Literal["qweather_api", "weathercom"] = "qweather_api",
         rate_limiter: Optional[RateLimiter] = None,
         qweather_client: Optional[QWeatherClient] = None,
         use_mock: bool = False
     ):
         self.db = db
+        self.source = source
         self.city_repo = CityRepository(db)
         self.weather_repo = WeatherRepository(db)
         self.prediction_repo = PredictionRepository(db)
@@ -41,6 +44,9 @@ class FetchService:
         if use_mock:
             self.rate_limiter = MockRateLimiter()
             self.client = MockQWeatherClient()
+        elif source == "weathercom":
+            self.rate_limiter = None  # weathercom 无需限流
+            self.client = WeatherComClient()
         else:
             self.rate_limiter = rate_limiter or RateLimiter(
                 max_requests=settings.RATE_LIMIT_MAX_REQUESTS,
@@ -70,8 +76,8 @@ class FetchService:
             "total_records": 0
         }
 
-        # 检查限流
-        if self.rate_limiter.remaining < len(cities):
+        # 检查限流（weathercom 无需限流）
+        if self.rate_limiter and self.rate_limiter.remaining < len(cities):
             raise RateLimitExceeded(
                 f"请求配额不足，需要 {len(cities)} 次，"
                 f"剩余 {self.rate_limiter.remaining} 次"
@@ -133,12 +139,20 @@ class FetchService:
         """采集单个城市三天的天气预报数据"""
         for attempt in range(self.max_retries):
             try:
-                await self.rate_limiter.acquire()
+                if self.rate_limiter:
+                    await self.rate_limiter.acquire()
 
-                # 使用3天预报API（免费）
-                response = await self.client.get_weather_3d(
-                    location=city.qweather_id
-                )
+                # 获取天气数据（根据 source 选择客户端）
+                if self.source == "weathercom":
+                    # weathercom 是同步客户端，用线程池
+                    response = await asyncio.to_thread(
+                        self.client.get_weather_7d, city.qweather_id
+                    )
+                else:
+                    # qweather 是异步客户端
+                    response = await self.client.get_weather_3d(
+                        location=city.qweather_id
+                    )
 
                 # 解析三天的数据
                 daily_list = response.get("daily", [])
@@ -152,14 +166,15 @@ class FetchService:
                     # 解析天气数据
                     parsed_data = self._parse_weather_data(weather_data, response)
 
-                    # 1. 存入 prediction_records（每次都新增）
+                    # 1. 存入 prediction_records（使用 upsert 覆盖更新）
                     prediction = PredictionRecord(
                         city_id=city.id,
                         target_date=target_date,
                         prediction_date=fetch_date,
+                        data_source=self.source,
                         **parsed_data
                     )
-                    self.prediction_repo.create_or_skip(prediction)
+                    self.prediction_repo.upsert(prediction)
 
                     # 2. 更新 weather_records（覆盖更新）
                     weather = WeatherRecord(
@@ -256,4 +271,8 @@ class FetchService:
 
     async def close(self):
         """关闭客户端"""
-        await self.client.close()
+        if hasattr(self.client, "close"):
+            if asyncio.iscoroutinefunction(self.client.close):
+                await self.client.close()
+            else:
+                self.client.close()

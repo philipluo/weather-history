@@ -92,17 +92,37 @@ nohup uvicorn app.main:app --host 0.0.0.0 --port 8000 > ../logs/backend.log 2>&1
 
 ### 手动采集
 
-#### 采集所有城市
+#### 指定数据源
+
+系统支持两个数据源：
+
+| 数据源 | 说明 | 预报天数 |
+|--------|------|----------|
+| `qweather_api` | 和风天气 API（默认） | 3 天 |
+| `weathercom` | weather.com.cn 爬虫 | 7 天 |
+
+#### 采集所有城市（和风 API，默认）
 
 ```bash
 curl -X POST "http://localhost:8000/api/admin/fetch"
+# 等价于
+curl -X POST "http://localhost:8000/api/admin/fetch?source=qweather_api"
+```
+
+#### 采集所有城市（weather.com.cn）
+
+```bash
+curl -X POST "http://localhost:8000/api/admin/fetch?source=weathercom"
 ```
 
 #### 采集单个城市
 
 ```bash
-# 采集北京天气（city_id=1）
-curl -X POST "http://localhost:8000/api/admin/fetch?city_id=1"
+# 和风 API，采集北京（city_id=1）
+curl -X POST "http://localhost:8000/api/admin/fetch?city_id=1&source=qweather_api"
+
+# weather.com.cn，采集成都（city_id=1）
+curl -X POST "http://localhost:8000/api/admin/fetch?city_id=1&source=weathercom"
 ```
 
 #### 查看采集结果
@@ -128,27 +148,36 @@ curl -s "http://localhost:8000/api/admin/stats" | python3 -m json.tool
 ### 数据流向图
 
 ```
-┌─────────────────┐
-│  和风天气 API   │
-│  (远端服务器)   │
-└────────┬────────┘
-         │ 1. HTTP 请求
-         ▼
-┌─────────────────┐
-│   FetchService  │
-│   (采集服务)    │
-└────────┬────────┘
-         │ 2. 解析 JSON
-         ▼
-┌─────────────────┐
-│   SQLite 数据库 │
-│   (本地存储)    │
-│                 │
-│  - cities       │
-│  - weather_     │
-│    records      │
-│  - fetch_logs   │
-└─────────────────┘
+                         ┌─────────────────────────────┐
+                         │  /api/admin/fetch           │
+                         │  source = "qweather_api"    │
+                         └──────────────┬──────────────┘
+                                        │
+                         ┌──────────────▼──────────────┐
+                         │       FetchService          │
+                         │  (source 参数路由)          │
+                         └──────────────┬──────────────┘
+                                        │
+                    ┌───────────────────┼───────────────────┐
+                    │                   │                   │
+         ┌──────────▼──────────┐ ┌──────▼──────┐ ┌──────────▼──────────┐
+         │   和风天气 API      │ │  weathercom │ │  future: 其他数据源  │
+         │   (httpx 异步)      │ │   爬虫      │ │                     │
+         │   3天预报          │ │ (requests)  │ │                     │
+         └──────────┬──────────┘ └──────┬──────┘ └─────────────────────┘
+                    │                   │
+                    │    ┌──────────────┘
+                    │    │
+                    ▼    ▼
+         ┌─────────────────────────────┐
+         │      SQLite 数据库          │
+         │                             │
+         │  - cities                   │
+         │  - weather_records         │
+         │  - prediction_records      │
+         │    (data_source 标识来源)   │
+         │  - fetch_logs               │
+         └─────────────────────────────┘
 ```
 
 ### 详细流程
