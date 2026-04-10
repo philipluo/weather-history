@@ -52,6 +52,10 @@ backups/
 *.tmp
 *.temp
 .ll
+ll
+
+# Generated docs
+docs/git-graph.html
 
 # WorkBuddy
 .workbuddy/
