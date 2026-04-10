@@ -10,7 +10,8 @@ from pathlib import Path
 
 def backup_weather_history():
     """备份天气历史数据表"""
-    db_path = Path(__file__).parent.parent / "backend" / "data" / "weather.db"
+    # 正确路径: 项目根目录下的 data/weather.db（与 backend/app/config.py 中 DATABASE_URL 一致）
+    db_path = Path(__file__).parent.parent / "data" / "weather.db"
     backup_dir = Path(__file__).parent.parent / "backups"
     backup_dir.mkdir(exist_ok=True)
 
