@@ -32,11 +32,13 @@ def get_weather(
 def get_weather_trend(
     qweather_id: str,
     days: int = Query(7, ge=1, le=90),
+    start_date: Optional[date] = Query(None),
+    end_date: Optional[date] = Query(None),
     db: Session = Depends(get_db_dep)
 ):
     """获取天气趋势"""
     service = WeatherService(db)
     try:
-        return service.get_weather_trend(qweather_id, days)
+        return service.get_weather_trend(qweather_id, days, start_date, end_date)
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))

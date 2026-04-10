@@ -25,7 +25,7 @@ async def trigger_fetch(
 
     Args:
         city_id: 可选，指定城市ID。不传则采集所有城市
-        source: 数据源，可选 "qweather_api"（默认，3天预报）或 "weathercom"（7天预报）
+        source: 数据源，可选 "qweather_api"（默认，3天预报）或 "weathercom"（40天预报）
     """
     if source not in ("qweather_api", "weathercom"):
         raise HTTPException(status_code=400, detail="source must be 'qweather_api' or 'weathercom'")

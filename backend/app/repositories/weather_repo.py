@@ -77,15 +77,29 @@ class WeatherRepository:
             "data": records
         }
 
-    def get_trend(self, city_id: int, days: int = 7) -> dict:
-        """获取天气趋势 - 从数据库中获取最近的 days 条记录"""
-        # 获取最近的 days 条记录（按日期升序排列）
-        records = self.db.query(WeatherRecord).filter(
-            WeatherRecord.city_id == city_id
-        ).order_by(WeatherRecord.record_date.desc()).limit(days).all()
+    def get_trend(
+        self,
+        city_id: int,
+        days: int = 7,
+        start_date: Optional[date] = None,
+        end_date: Optional[date] = None
+    ) -> dict:
+        """获取天气趋势 - 根据日期范围获取记录"""
+        query = self.db.query(WeatherRecord).filter(WeatherRecord.city_id == city_id)
 
-        # 再按日期升序排列（用于图表展示）
-        records = sorted(records, key=lambda r: r.record_date)
+        # 如果指定了日期范围，使用日期范围；否则取最近的 days 条记录
+        if start_date:
+            query = query.filter(WeatherRecord.record_date >= start_date)
+        if end_date:
+            query = query.filter(WeatherRecord.record_date <= end_date)
+
+        if start_date or end_date:
+            # 按日期升序排列
+            records = query.order_by(WeatherRecord.record_date.asc()).all()
+        else:
+            # 获取最近的 days 条记录（按日期降序），然后再升序排列
+            records = query.order_by(WeatherRecord.record_date.desc()).limit(days).all()
+            records = sorted(records, key=lambda r: r.record_date)
 
         city = self.db.query(City).filter(City.id == city_id).first()
 

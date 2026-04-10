@@ -38,7 +38,13 @@ class WeatherService:
             data=[WeatherResponse.model_validate(r) for r in result["data"]]
         )
 
-    def get_weather_trend(self, qweather_id: str, days: int = 7) -> WeatherTrendResponse:
+    def get_weather_trend(
+        self,
+        qweather_id: str,
+        days: int = 7,
+        start_date: Optional[date] = None,
+        end_date: Optional[date] = None
+    ) -> WeatherTrendResponse:
         """获取天气趋势"""
         # 检查城市是否存在
         city = self.city_repo.get_by_qweather_id(qweather_id)
@@ -51,7 +57,7 @@ class WeatherService:
         elif days > 90:
             days = 90
 
-        result = self.weather_repo.get_trend(city.id, days)
+        result = self.weather_repo.get_trend(city.id, days, start_date, end_date)
 
         return WeatherTrendResponse(
             city_id=result["city_id"],

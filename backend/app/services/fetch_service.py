@@ -144,9 +144,9 @@ class FetchService:
 
                 # 获取天气数据（根据 source 选择客户端）
                 if self.source == "weathercom":
-                    # weathercom 是同步客户端，用线程池
+                    # weathercom 是同步客户端（40天预报），用线程池
                     response = await asyncio.to_thread(
-                        self.client.get_weather_7d, city.qweather_id
+                        self.client.get_weather_40d, city.qweather_id
                     )
                 else:
                     # qweather 是异步客户端
@@ -196,28 +196,28 @@ class FetchService:
                 await asyncio.sleep(self.retry_delay * (attempt + 1))
 
     def _parse_weather_data(self, weather_data: dict, response: dict) -> dict:
-        """解析天气数据，返回字段字典"""
+        """解析天气数据，返回字段字典（兼容 qweather 和 weathercom 数据源）"""
+        temp_max_val = weather_data.get("tempMax")
+        temp_min_val = weather_data.get("tempMin")
+
         return {
             "weather_json": response,
-            "temp_max": self._safe_float(weather_data.get("tempMax")),
-            "temp_min": self._safe_float(weather_data.get("tempMin")),
-            "temp_avg": self._calc_avg_temp(
-                weather_data.get("tempMax"),
-                weather_data.get("tempMin")
-            ),
+            "temp_max": self._safe_float(temp_max_val),
+            "temp_min": self._safe_float(temp_min_val),
+            "temp_avg": self._calc_avg_temp(temp_max_val, temp_min_val),
             # 天气现象
-            "text_day": weather_data.get("textDay", ""),
-            "text_night": weather_data.get("textNight", ""),
-            "icon_day": weather_data.get("iconDay", ""),
-            "icon_night": weather_data.get("iconNight", ""),
+            "text_day": weather_data.get("textDay", "") or "",
+            "text_night": weather_data.get("textNight", "") or "",
+            "icon_day": weather_data.get("iconDay", "") or "",
+            "icon_night": weather_data.get("iconNight", "") or "",
             # 风
-            "wind_dir_day": weather_data.get("windDirDay", ""),
-            "wind_dir_night": weather_data.get("windDirNight", ""),
-            "wind_scale_day": weather_data.get("windScaleDay", ""),
-            "wind_scale_night": weather_data.get("windScaleNight", ""),
+            "wind_dir_day": weather_data.get("windDirDay", "") or "",
+            "wind_dir_night": weather_data.get("windDirNight", "") or "",
+            "wind_scale_day": weather_data.get("windScaleDay", "") or "",
+            "wind_scale_night": weather_data.get("windScaleNight", "") or "",
             "wind_speed_day": self._safe_float(weather_data.get("windSpeedDay")),
             "wind_speed_night": self._safe_float(weather_data.get("windSpeedNight")),
-            # 其他气象数据
+            # 其他气象数据（weathercom 40d 数据源可能不提供这些字段）
             "humidity": self._safe_float(weather_data.get("humidity")),
             "precip": self._safe_float(weather_data.get("precip")),
             "pressure": self._safe_float(weather_data.get("pressure")),
@@ -225,12 +225,12 @@ class FetchService:
             "cloud": self._safe_int(weather_data.get("cloud")),
             "uv_index": self._safe_int(weather_data.get("uvIndex")),
             # 日月
-            "sunrise": weather_data.get("sunrise", ""),
-            "sunset": weather_data.get("sunset", ""),
-            "moonrise": weather_data.get("moonrise", ""),
-            "moonset": weather_data.get("moonset", ""),
-            "moon_phase": weather_data.get("moonPhase", ""),
-            "moon_phase_icon": weather_data.get("moonPhaseIcon", ""),
+            "sunrise": weather_data.get("sunrise", "") or "",
+            "sunset": weather_data.get("sunset", "") or "",
+            "moonrise": weather_data.get("moonrise", "") or "",
+            "moonset": weather_data.get("moonset", "") or "",
+            "moon_phase": weather_data.get("moonPhase", "") or "",
+            "moon_phase_icon": weather_data.get("moonPhaseIcon", "") or "",
         }
 
     def _safe_float(self, value) -> Optional[float]:
