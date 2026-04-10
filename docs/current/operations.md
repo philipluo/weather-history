@@ -99,7 +99,7 @@ nohup uvicorn app.main:app --host 0.0.0.0 --port 8000 > ../logs/backend.log 2>&1
 | 数据源 | 说明 | 预报天数 |
 |--------|------|----------|
 | `qweather_api` | 和风天气 API（默认） | 3 天 |
-| `weathercom` | weather.com.cn 爬虫 | 7 天 |
+| `weathercom` | weather.com.cn 爬虫（40天预报） | 40 天 |
 
 #### 采集所有城市（和风 API，默认）
 

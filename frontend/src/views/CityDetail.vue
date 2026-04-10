@@ -27,28 +27,27 @@
       </div>
 
       <!-- Cards Container -->
-      <div class="cards-container">
-        <!-- Left Arrow -->
-        <div class="shadcn-nav-arrow" @click="shiftLeft" :class="{ disabled: !canShiftLeft }">
-          <el-icon><ArrowLeft /></el-icon>
-        </div>
-
-        <!-- Cards Scroll Area -->
-        <div class="cards-scroll-container" ref="scrollContainer">
-          <div class="cards-scroll" :class="{ 'detail-mode': showDetail }">
-            <WeatherCardMini
-              v-for="weather in weatherList"
-              :key="weather.id"
-              :weather="weather"
-              :is-today="isToday(weather.record_date)"
-              :show-detail="showDetail"
-            />
+      <div class="cards-container" ref="scrollContainer" @scroll="handleScroll">
+        <div class="cards-scroll" :class="{ 'detail-mode': showDetail }">
+          <!-- 左侧占位，用于无限滚动 -->
+          <div v-if="isLoadingPast && hasMorePast" class="loading-placeholder">
+            <el-icon class="is-loading"><Loading /></el-icon>
+            <span>加载中...</span>
           </div>
-        </div>
 
-        <!-- Right Arrow -->
-        <div class="shadcn-nav-arrow" @click="shiftRight" :class="{ disabled: !canShiftRight }">
-          <el-icon><ArrowRight /></el-icon>
+          <WeatherCardMini
+            v-for="weather in weatherList"
+            :key="weather.id"
+            :weather="weather"
+            :is-today="isToday(weather.record_date)"
+            :show-detail="showDetail"
+          />
+
+          <!-- 右侧占位，用于无限滚动 -->
+          <div v-if="isLoadingFuture && hasMoreFuture" class="loading-placeholder">
+            <el-icon class="is-loading"><Loading /></el-icon>
+            <span>加载中...</span>
+          </div>
         </div>
       </div>
 
@@ -94,9 +93,9 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowLeft, ArrowRight, InfoFilled, Refresh } from '@element-plus/icons-vue'
+import { ArrowLeft, InfoFilled, Refresh, Loading } from '@element-plus/icons-vue'
 import { getCity } from '@/api/cities'
 import { getWeather, getWeatherTrend } from '@/api/weather'
 import WeatherChart from '@/components/weather/WeatherChart.vue'
@@ -106,54 +105,48 @@ import Toggle from '@/components/ui/Toggle.vue'
 const route = useRoute()
 const router = useRouter()
 const loading = ref(false)
+const isLoadingPast = ref(false)
+const isLoadingFuture = ref(false)
 const city = ref(null)
 const weatherList = ref([])
 const trendData = ref({})
 const showDetail = ref(false)
+const scrollContainer = ref(null)
 
 // 和风天气城市ID
 const qweatherId = computed(() => route.params.id)
 
-// 日期范围控制
-const visibleDays = 10
-const shiftStep = 5
+// 无限滚动参数
 const today = new Date()
 today.setHours(0, 0, 0, 0)
+const earliestDate = new Date('2020-01-01')
+const loadThreshold = 150 // 距离边缘多少像素时触发加载
+const batchSize = 10 // 每次加载的天数
 
-// 中心日期（用于计算范围）
-const centerDate = ref(new Date(today))
+// 当前数据覆盖的日期范围
+const currentStartDate = ref(null)
+const currentEndDate = ref(null)
 
-// 计算日期范围
+// 是否还有更多数据可加载
+const hasMorePast = computed(() => {
+  if (!currentStartDate.value) return false
+  return new Date(currentStartDate.value) > earliestDate
+})
+
+const hasMoreFuture = computed(() => {
+  if (!currentEndDate.value) return false
+  return new Date(currentEndDate.value) < today
+})
+
+// 计算日期范围显示
 const dateRange = computed(() => {
-  const start = new Date(centerDate.value)
-  start.setDate(start.getDate() - 5)
-  const end = new Date(start)
-  end.setDate(end.getDate() + visibleDays - 1)
-  return {
-    start: formatDate(start),
-    end: formatDate(end)
+  if (!currentStartDate.value || !currentEndDate.value) {
+    return { start: '-', end: '-' }
   }
-})
-
-// 过去天数
-const pastDays = computed(() => {
-  const start = new Date(centerDate.value)
-  start.setDate(start.getDate() - 5)
-  const diff = Math.floor((today - start) / (1000 * 60 * 60 * 24))
-  return Math.max(0, diff)
-})
-
-// 导航控制
-const canShiftLeft = computed(() => {
-  const start = new Date(centerDate.value)
-  start.setDate(start.getDate() - 5 - shiftStep)
-  return start >= new Date('2020-01-01') // 限制最早日期
-})
-
-const canShiftRight = computed(() => {
-  const end = new Date(centerDate.value)
-  end.setDate(end.getDate() + 4 + shiftStep)
-  return end <= new Date(today.getTime() + 10 * 24 * 60 * 60 * 1000) // 限制最晚日期
+  return {
+    start: currentStartDate.value,
+    end: currentEndDate.value
+  }
 })
 
 // 格式化日期
@@ -191,22 +184,29 @@ const loadCity = async () => {
   }
 }
 
+// 初始加载天气数据（加载所有可用数据）
 const loadWeather = async () => {
   loading.value = true
   try {
-    // 计算日期范围
-    const start = new Date(centerDate.value)
-    start.setDate(start.getDate() - 5)
-    const end = new Date(start)
-    end.setDate(end.getDate() + visibleDays - 1)
-
+    // 不限制日期范围，加载所有数据
     const result = await getWeather(route.params.id, {
-      start_date: formatDate(start),
-      end_date: formatDate(end),
       page: 1,
-      page_size: visibleDays
+      page_size: 100  // 一次性加载最多100条
     })
     weatherList.value = result.data || []
+
+    // 记录当前日期范围
+    if (weatherList.value.length > 0) {
+      const dates = weatherList.value.map(w => w.record_date).sort()
+      currentStartDate.value = dates[0]
+      currentEndDate.value = dates[dates.length - 1]
+
+      // 加载趋势数据
+      loadTrend()
+
+      // 滚动到今天的位置
+      scrollToToday()
+    }
   } catch (error) {
     console.error('加载天气失败:', error)
   } finally {
@@ -214,26 +214,150 @@ const loadWeather = async () => {
   }
 }
 
+// 滚动到今天的位置
+const scrollToToday = async () => {
+  await nextTick()
+  if (!scrollContainer.value || !weatherList.value.length) return
+
+  const todayStr = formatDate(today)
+  const todayIndex = weatherList.value.findIndex(w => w.record_date === todayStr)
+
+  if (todayIndex >= 0) {
+    // 计算卡片宽度
+    const cardWidth = showDetail.value ? 180 : 120
+    const gap = showDetail.value ? 16 : 12
+    const padding = 16
+
+    // 计算今天的卡片位置
+    const todayPosition = padding + todayIndex * (cardWidth + gap)
+
+    // 将今天居中显示
+    const containerWidth = scrollContainer.value.clientWidth
+    const scrollTo = todayPosition - containerWidth / 2 + cardWidth / 2
+
+    scrollContainer.value.scrollLeft = Math.max(0, scrollTo)
+  }
+}
+
+// 加载趋势数据（使用当前卡片范围）
 const loadTrend = async () => {
+  if (!currentStartDate.value || !currentEndDate.value) return
   try {
-    trendData.value = await getWeatherTrend(route.params.id, visibleDays)
+    const days = Math.ceil((new Date(currentEndDate.value) - new Date(currentStartDate.value)) / (1000 * 60 * 60 * 24)) + 1
+    trendData.value = await getWeatherTrend(
+      route.params.id,
+      days,
+      currentStartDate.value,
+      currentEndDate.value
+    )
   } catch (error) {
     console.error('加载趋势失败:', error)
   }
 }
 
-const shiftLeft = () => {
-  if (!canShiftLeft.value) return
-  centerDate.value = new Date(centerDate.value)
-  centerDate.value.setDate(centerDate.value.getDate() - shiftStep)
-  loadWeather()
+// 加载更早的历史数据
+const loadMorePast = async () => {
+  if (!hasMorePast.value || isLoadingPast.value) return
+  isLoadingPast.value = true
+
+  try {
+    const newEnd = new Date(currentStartDate.value)
+    newEnd.setDate(newEnd.getDate() - 1)
+    const newStart = new Date(newEnd)
+    newStart.setDate(newStart.getDate() - batchSize + 1)
+
+    // 防止超出范围
+    if (newStart < earliestDate) {
+      newStart.setTime(earliestDate.getTime())
+    }
+
+    const result = await getWeather(route.params.id, {
+      start_date: formatDate(newStart),
+      end_date: formatDate(newEnd),
+      page: 1,
+      page_size: batchSize
+    })
+
+    const newData = result.data || []
+    if (newData.length > 0) {
+      // 插入到数组前面
+      weatherList.value = [...newData.sort((a, b) => a.record_date.localeCompare(b.record_date)), ...weatherList.value]
+      currentStartDate.value = newData[0].record_date
+
+      // 保持滚动位置（防止跳动）
+      await nextTick()
+      if (scrollContainer.value) {
+        // 计算新增内容的宽度，调整滚动位置
+        const cardWidth = showDetail.value ? 180 : 120
+        const gap = showDetail.value ? 16 : 12
+        const addedWidth = newData.length * (cardWidth + gap)
+        scrollContainer.value.scrollLeft += addedWidth
+      }
+
+      // 更新趋势图
+      loadTrend()
+    }
+  } catch (error) {
+    console.error('加载历史数据失败:', error)
+  } finally {
+    isLoadingPast.value = false
+  }
 }
 
-const shiftRight = () => {
-  if (!canShiftRight.value) return
-  centerDate.value = new Date(centerDate.value)
-  centerDate.value.setDate(centerDate.value.getDate() + shiftStep)
-  loadWeather()
+// 加载更新的数据
+const loadMoreFuture = async () => {
+  if (!hasMoreFuture.value || isLoadingFuture.value) return
+  isLoadingFuture.value = true
+
+  try {
+    const newStart = new Date(currentEndDate.value)
+    newStart.setDate(newStart.getDate() + 1)
+    const newEnd = new Date(newStart)
+    newEnd.setDate(newEnd.getDate() + batchSize - 1)
+
+    // 防止超出范围
+    if (newEnd > today) {
+      newEnd.setTime(today.getTime())
+    }
+
+    const result = await getWeather(route.params.id, {
+      start_date: formatDate(newStart),
+      end_date: formatDate(newEnd),
+      page: 1,
+      page_size: batchSize
+    })
+
+    const newData = result.data || []
+    if (newData.length > 0) {
+      // 插入到数组后面
+      weatherList.value = [...weatherList.value, ...newData.sort((a, b) => a.record_date.localeCompare(b.record_date))]
+      currentEndDate.value = newData[newData.length - 1].record_date
+
+      // 更新趋势图
+      loadTrend()
+    }
+  } catch (error) {
+    console.error('加载更新数据失败:', error)
+  } finally {
+    isLoadingFuture.value = false
+  }
+}
+
+// 滚动事件处理
+const handleScroll = () => {
+  if (!scrollContainer.value) return
+
+  const { scrollLeft, scrollWidth, clientWidth } = scrollContainer.value
+
+  // 滚动到左边边缘，加载更早数据
+  if (scrollLeft < loadThreshold && hasMorePast.value && !isLoadingPast.value) {
+    loadMorePast()
+  }
+
+  // 滚动到右边边缘，加载更新数据
+  if (scrollWidth - scrollLeft - clientWidth < loadThreshold && hasMoreFuture.value && !isLoadingFuture.value) {
+    loadMoreFuture()
+  }
 }
 
 const refreshData = async () => {
@@ -244,7 +368,6 @@ const refreshData = async () => {
 onMounted(() => {
   loadCity()
   loadWeather()
-  loadTrend()
 })
 </script>
 
@@ -303,28 +426,57 @@ onMounted(() => {
 }
 
 .cards-container {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.cards-scroll-container {
-  flex: 1;
   overflow-x: auto;
   overflow-y: hidden;
-  /* 确保内容不被箭头遮挡 */
-  margin: 0 8px;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch; /* iOS 平滑滚动 */
+  padding: 8px 0;
+  margin-top: 8px;
+}
+
+/* 自定义滚动条样式 */
+.cards-container::-webkit-scrollbar {
+  height: 8px;
+}
+
+.cards-container::-webkit-scrollbar-track {
+  background: hsl(var(--muted));
+  border-radius: 4px;
+}
+
+.cards-container::-webkit-scrollbar-thumb {
+  background: hsl(var(--border));
+  border-radius: 4px;
+}
+
+.cards-container::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--border-hover));
 }
 
 .cards-scroll {
   display: flex;
   gap: 12px;
+  padding: 8px 16px;
   transition: gap 0.3s ease;
-  padding: 8px 0;
 }
 
 .cards-scroll.detail-mode {
   gap: 16px;
+}
+
+/* 加载占位符 */
+.loading-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 100px;
+  padding: 16px;
+  color: hsl(var(--muted-foreground));
+  font-size: 12px;
+  gap: 8px;
+  background: hsl(var(--muted));
+  border-radius: 8px;
 }
 
 .matrix-link-wrapper {
@@ -346,17 +498,6 @@ onMounted(() => {
 
 .matrix-link:hover {
   background-color: #dbeafe;
-}
-
-.cards-footer {
-  margin-top: 16px;
-  text-align: center;
-  font-size: 14px;
-  color: #666;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
 }
 
 /* Chart Section */

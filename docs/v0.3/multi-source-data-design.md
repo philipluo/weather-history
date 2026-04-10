@@ -76,13 +76,13 @@ FetchService(db, source="weathercom")
     ▼
 for city in cities:
     │
-    ├── asyncio.to_thread(client.get_weather_7d, city.qweather_id)
+    ├── asyncio.to_thread(client.get_weather_40d, city.qweather_id)
     │       │
     │       ▼
-    │   backend/app/external/weathercom.py → WeatherComClient.get_weather_7d()
+    │   backend/app/external/weathercom.py → WeatherComClient.get_weather_40d()
     │       │
-    │       ├── requests.get("weather.com.cn/weather/{id}.shtml")
-    │       ├── BeautifulSoup 解析 #7d
+    │       ├── requests.get("d1.weather.com.cn/calendar_new/{year}/{id}_{year}{month}.html")
+    │       ├── JSON 解析 40天预报数据
     │       └── 返回 List[dict]
     │
     ├── 写入 weather_records（前端显示）
@@ -94,7 +94,7 @@ for city in cities:
 
 | 特性 | qweather_api | weathercom |
 |------|-------------|------------|
-| 预报天数 | 3 天 | 7 天 |
+| 预报天数 | 3 天 | 40 天 |
 | 客户端类型 | 异步（httpx） | 同步（requests） |
 | 接入方式 | 直接 await | asyncio.to_thread() |
 | 限流 | RateLimiter | 无需 |
@@ -409,7 +409,7 @@ prediction = PredictionRecord(
 | 数据源 | data_source 值 | 说明 |
 |--------|----------------|------|
 | 和风天气 API | `qweather_api` | 默认主数据源，3天预报 |
-| weather.com.cn | `weathercom` | 中国天气网爬虫，7天预报 |
+| weather.com.cn | `weathercom` | 中国天气网爬虫，40天预报 |
 | 手动录入 | `manual_input` | 人工录入数据 |
 
 ### 查询示例
