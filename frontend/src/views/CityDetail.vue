@@ -1,19 +1,21 @@
 <template>
   <div class="city-detail">
-    <!-- Header -->
-    <div class="header">
-      <div class="header-left">
-        <button class="shadcn-btn shadcn-btn-ghost" @click="goBack">
-          <el-icon><ArrowLeft /></el-icon>
-          <span class="ml-2">返回</span>
-        </button>
-        <div class="divider-v"></div>
-        <h1 class="city-title">{{ city?.name }} - 天气详情</h1>
-      </div>
-      <div class="header-right">
-        <span class="text-sm font-medium">{{ showDetail ? '详情版' : '精简版' }}</span>
-        <Toggle v-model="showDetail" />
-        <span class="text-sm font-medium">{{ showDetail ? '详情版' : '精简版' }}</span>
+    <!-- Header - 温暖渐变风格 -->
+    <div class="header-warm">
+      <div class="header-content">
+        <div class="header-left">
+          <button class="back-btn-warm" @click="goBack">
+            <el-icon><ArrowLeft /></el-icon>
+          </button>
+          <div class="title-group">
+            <h1 class="city-title-warm">{{ city?.name }}</h1>
+            <span class="title-subtitle">天气日记</span>
+          </div>
+        </div>
+        <div class="header-right">
+          <span class="toggle-label">{{ showDetail ? '详情' : '精简' }}</span>
+          <Toggle v-model="showDetail" />
+        </div>
       </div>
     </div>
 
@@ -378,20 +380,96 @@ onMounted(() => {
   padding: 16px;
 }
 
-/* Header */
-.header {
+/* ========================================
+   Header - 蓝色渐变风格 (Blue Gradient)
+   ======================================== */
+
+.header-warm {
+  background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 50%, #bfdbfe 100%);
+  border-radius: 16px;
+  padding: 24px 28px;
+  margin-bottom: 24px;
+  box-shadow:
+    0 4px 24px rgba(59, 130, 246, 0.15),
+    0 1px 3px rgba(0, 0, 0, 0.08);
+  position: relative;
+  overflow: hidden;
+}
+
+/* 微妙的光晕效果 */
+.header-warm::before {
+  content: '';
+  position: absolute;
+  top: -50%;
+  right: -20%;
+  width: 300px;
+  height: 300px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.4) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.header-content {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 0;
-  border-bottom: 1px solid hsl(var(--border));
-  margin-bottom: 24px;
+  position: relative;
+  z-index: 1;
 }
 
 .header-left {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 20px;
+}
+
+/* 玻璃态返回按钮 */
+.back-btn-warm {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  color: #1e40af;
+  font-size: 18px;
+}
+
+.back-btn-warm:hover {
+  background: rgba(255, 255, 255, 1);
+  box-shadow: 0 0 24px rgba(59, 130, 246, 0.4);
+  transform: translateY(-1px);
+}
+
+.back-btn-warm:active {
+  transform: translateY(0);
+}
+
+/* 标题组 */
+.title-group {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.city-title-warm {
+  font-size: 28px;
+  font-weight: 700;
+  color: #1e3a8a;
+  letter-spacing: 0.02em;
+  margin: 0;
+  line-height: 1.2;
+}
+
+.title-subtitle {
+  font-size: 14px;
+  font-weight: 500;
+  color: #3b82f6;
+  opacity: 0.85;
 }
 
 .header-right {
@@ -400,22 +478,20 @@ onMounted(() => {
   gap: 12px;
 }
 
-.divider-v {
-  width: 1px;
-  height: 24px;
-  background-color: hsl(var(--border));
+.toggle-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #1e40af;
 }
 
-.city-title {
-  font-size: 18px;
-  font-weight: 600;
-  margin: 0;
-}
+/* ========================================
+   Cards Section
+   ======================================== */
 
-/* Cards Section */
 .cards-section {
   padding: 24px;
   margin-bottom: 24px;
+  border-radius: 12px;
 }
 
 .cards-header {
@@ -425,32 +501,40 @@ onMounted(() => {
   margin-bottom: 16px;
 }
 
+.cards-header h2 {
+  color: #1f2937;
+}
+
+.cards-header .text-gray-500 {
+  color: #6b7280;
+}
+
 .cards-container {
   overflow-x: auto;
   overflow-y: hidden;
   scroll-behavior: smooth;
-  -webkit-overflow-scrolling: touch; /* iOS 平滑滚动 */
+  -webkit-overflow-scrolling: touch;
   padding: 8px 0;
   margin-top: 8px;
 }
 
-/* 自定义滚动条样式 */
+/* 自定义滚动条 - 蓝色调 */
 .cards-container::-webkit-scrollbar {
   height: 8px;
 }
 
 .cards-container::-webkit-scrollbar-track {
-  background: hsl(var(--muted));
+  background: #eff6ff;
   border-radius: 4px;
 }
 
 .cards-container::-webkit-scrollbar-thumb {
-  background: hsl(var(--border));
+  background: linear-gradient(135deg, #93c5fd, #3b82f6);
   border-radius: 4px;
 }
 
 .cards-container::-webkit-scrollbar-thumb:hover {
-  background: hsl(var(--border-hover));
+  background: linear-gradient(135deg, #3b82f6, #2563eb);
 }
 
 .cards-scroll {
@@ -472,13 +556,14 @@ onMounted(() => {
   justify-content: center;
   min-width: 100px;
   padding: 16px;
-  color: hsl(var(--muted-foreground));
+  color: #1e40af;
   font-size: 12px;
   gap: 8px;
-  background: hsl(var(--muted));
-  border-radius: 8px;
+  background: linear-gradient(135deg, #eff6ff, #dbeafe);
+  border-radius: 12px;
 }
 
+/* Matrix Link - 蓝色风格 */
 .matrix-link-wrapper {
   margin-top: 16px;
   text-align: center;
@@ -487,22 +572,30 @@ onMounted(() => {
 .matrix-link {
   display: inline-flex;
   align-items: center;
-  padding: 8px 16px;
+  padding: 10px 20px;
   font-size: 14px;
   font-weight: 500;
-  color: #2563eb;
+  color: #1e40af;
   text-decoration: none;
-  border-radius: 6px;
-  transition: all 0.15s ease;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #eff6ff, #dbeafe);
+  transition: all 0.2s ease;
+  border: 1px solid rgba(59, 130, 246, 0.2);
 }
 
 .matrix-link:hover {
-  background-color: #dbeafe;
+  background: linear-gradient(135deg, #dbeafe, #bfdbfe);
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.2);
+  transform: translateY(-1px);
 }
 
-/* Chart Section */
+/* ========================================
+   Chart Section
+   ======================================== */
+
 .chart-section {
   margin-bottom: 24px;
+  border-radius: 12px;
 }
 
 .chart-header {
@@ -513,14 +606,24 @@ onMounted(() => {
   justify-content: space-between;
 }
 
+.chart-header h2 {
+  color: #1f2937;
+}
+
 .chart-content {
   padding: 24px;
   min-height: 300px;
 }
 
-/* Footer Section */
+/* ========================================
+   Footer Section - 蓝色风格
+   ======================================== */
+
 .footer-section {
   padding: 16px 24px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #eff6ff 0%, rgba(239, 246, 255, 0.5) 100%);
+  border: 1px solid rgba(59, 130, 246, 0.15);
 }
 
 .footer-content {
@@ -533,5 +636,30 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 16px;
+}
+
+.footer-left .text-gray-400 {
+  color: #3b82f6;
+}
+
+.footer-left .text-sm {
+  color: #1e40af;
+}
+
+.footer-left .text-xs {
+  color: #3b82f6;
+}
+
+/* 刷新按钮 - 蓝色风格 */
+.footer-content .shadcn-btn-primary {
+  background: linear-gradient(135deg, #3b82f6, #2563eb);
+  color: white;
+  border-radius: 8px;
+  font-weight: 500;
+}
+
+.footer-content .shadcn-btn-primary:hover {
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
 }
 </style>
