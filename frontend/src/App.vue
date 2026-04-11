@@ -4,10 +4,6 @@
       <div class="header-inner">
         <div class="logo">历史天气记录系统</div>
         <CitySearch class="search-box" />
-        <div class="nav-links">
-          <router-link to="/">仪表盘</router-link>
-          <router-link to="/trends">趋势分析</router-link>
-        </div>
       </div>
     </el-header>
     <el-main class="app-main">
@@ -89,31 +85,6 @@ import CitySearch from '@/components/city/CitySearch.vue'
 
 .search-box :deep(.el-input__inner::placeholder) {
   color: #6b7280;
-}
-
-.nav-links {
-  margin-left: auto;
-  display: flex;
-  gap: 8px;
-}
-
-.nav-links a {
-  color: #1e40af;
-  padding: 8px 16px;
-  text-decoration: none;
-  border-radius: 6px;
-  font-weight: 500;
-  transition: all 0.15s ease;
-}
-
-.nav-links a:hover {
-  background: rgba(59, 130, 246, 0.15);
-  text-decoration: none;
-}
-
-.nav-links a.router-link-active {
-  background: rgba(59, 130, 246, 0.2);
-  color: #1e3a8a;
 }
 
 /* ========================================

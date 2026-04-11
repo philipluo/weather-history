@@ -52,13 +52,6 @@
           </div>
         </div>
       </div>
-
-      <!-- Matrix Link -->
-      <div class="matrix-link-wrapper">
-        <router-link :to="`/city/${qweatherId}/matrix`" class="matrix-link">
-          查看预测矩阵 →
-        </router-link>
-      </div>
     </div>
 
     <!-- 下半部分：温度趋势折线图 -->

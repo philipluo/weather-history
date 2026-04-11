@@ -52,16 +52,6 @@
           <h2 class="card-title">城市列表</h2>
           <p class="card-desc">共 {{ total }} 个城市，点击查看详情</p>
         </div>
-        <div class="header-actions">
-          <button class="shadcn-btn shadcn-btn-primary" @click="goTo('/predictions')">
-            <el-icon class="mr-2"><Clock /></el-icon>
-            预测历史
-          </button>
-          <button class="shadcn-btn shadcn-btn-secondary" @click="goTo('/accuracy')">
-            <el-icon class="mr-2"><DataAnalysis /></el-icon>
-            准确度分析
-          </button>
-        </div>
       </div>
 
       <div class="table-container" v-loading="loading">
