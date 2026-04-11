@@ -166,12 +166,13 @@ class PredictionRepository:
         """获取总记录数"""
         return self.db.query(PredictionRecord).count()
 
-    def get_matrix(self, city_id: int, limit: int = 7) -> List[dict]:
-        """获取预测矩阵数据
+    def get_matrix(self, city_id: int, limit: int = 3, offset: int = 0) -> List[dict]:
+        """获取预测矩阵数据（分页）
 
         Args:
             city_id: 城市ID
-            limit: 显示次数，默认7
+            limit: 每页显示数量，默认3
+            offset: 偏移量（从最新日期开始），默认0
 
         Returns:
             [
@@ -184,16 +185,28 @@ class PredictionRepository:
         """
         from sqlalchemy import distinct
 
-        # 1. 获取最近 limit 个不同的 prediction_date（升序排列）
-        dates_query = self.db.query(distinct(PredictionRecord.prediction_date)).filter(
+        # 1. 获取所有不同的 prediction_date，降序排列（最新的在前）
+        all_dates_query = self.db.query(distinct(PredictionRecord.prediction_date)).filter(
             PredictionRecord.city_id == city_id
-        ).order_by(PredictionRecord.prediction_date.asc()).limit(limit)
+        ).order_by(PredictionRecord.prediction_date.desc())
 
-        dates = [row[0] for row in dates_query.all()]
+        all_dates = [row[0] for row in all_dates_query.all()]
 
-        # 2. 对每个 prediction_date 获取其预测数据
+        # 2. 根据 offset 和 limit 切片
+        start_idx = offset
+        end_idx = offset + limit
+
+        if start_idx >= len(all_dates):
+            return []
+
+        target_dates = all_dates[start_idx:end_idx]
+
+        # 3. 升序排列返回（保持矩阵显示顺序：最早的在上）
+        target_dates = sorted(target_dates)
+
+        # 4. 对每个 prediction_date 获取其预测数据
         matrix = []
-        for pred_date in dates:
+        for pred_date in target_dates:
             predictions = self.db.query(PredictionRecord).filter(
                 and_(
                     PredictionRecord.city_id == city_id,
@@ -207,6 +220,40 @@ class PredictionRepository:
             })
 
         return matrix
+
+    def get_matrix_pagination_info(self, city_id: int, limit: int, offset: int) -> dict:
+        """获取矩阵分页元信息
+
+        Args:
+            city_id: 城市ID
+            limit: 每页数量
+            offset: 当前偏移量
+
+        Returns:
+            {
+                "total_fetches": int,
+                "current_offset": int,
+                "limit": int,
+                "has_more_older": bool,
+                "has_more_newer": bool
+            }
+        """
+        from sqlalchemy import distinct, func
+
+        total = self.db.query(func.count(distinct(PredictionRecord.prediction_date))).filter(
+            PredictionRecord.city_id == city_id
+        ).scalar() or 0
+
+        has_more_older = offset + limit < total
+        has_more_newer = offset > 0
+
+        return {
+            "total_fetches": total,
+            "current_offset": offset,
+            "limit": limit,
+            "has_more_older": has_more_older,
+            "has_more_newer": has_more_newer
+        }
 
     def count_prediction_dates(self, city_id: int) -> int:
         """获取某城市的采集次数（不同 prediction_date 的数量）"""

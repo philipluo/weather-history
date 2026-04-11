@@ -194,13 +194,15 @@ class PredictionService:
     def get_prediction_matrix(
         self,
         qweather_id: str,
-        limit: int = 7
+        limit: int = 3,
+        offset: int = 0
     ) -> PredictionMatrixResponse:
-        """获取预测矩阵数据
+        """获取预测矩阵数据（分页）
 
         Args:
             qweather_id: 和风天气城市ID
-            limit: 显示次数，默认7，范围1-20
+            limit: 每页显示数量，默认3，范围1-20
+            offset: 偏移量，默认0
 
         Returns:
             PredictionMatrixResponse
@@ -212,17 +214,19 @@ class PredictionService:
 
         city_id = city.id
 
-        # 限制范围
+        # 参数验证
         if limit < 1:
             limit = 1
         elif limit > 20:
             limit = 20
+        if offset < 0:
+            offset = 0
 
         # 获取矩阵数据
-        matrix_data = self.prediction_repo.get_matrix(city_id, limit)
+        matrix_data = self.prediction_repo.get_matrix(city_id, limit, offset)
 
-        # 统计总采集次数
-        total_fetches = self.prediction_repo.count_prediction_dates(city_id)
+        # 获取分页信息
+        pagination_info = self.prediction_repo.get_matrix_pagination_info(city_id, limit, offset)
 
         # 构建响应
         matrix_rows = []
@@ -239,6 +243,10 @@ class PredictionService:
         return PredictionMatrixResponse(
             city_id=city_id,
             city_name=city.name,
-            total_fetches=total_fetches,
+            total_fetches=pagination_info["total_fetches"],
+            current_offset=pagination_info["current_offset"],
+            limit=pagination_info["limit"],
+            has_more_older=pagination_info["has_more_older"],
+            has_more_newer=pagination_info["has_more_newer"],
             matrix=matrix_rows
         )

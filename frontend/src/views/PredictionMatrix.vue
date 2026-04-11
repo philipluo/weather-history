@@ -17,26 +17,25 @@
       </div>
     </div>
 
-    <!-- Controls -->
-    <div class="controls-section">
-      <div class="control-group">
-        <label class="control-label">显示最近</label>
-        <el-select v-model="limit" placeholder="选择次数" @change="loadMatrix">
-          <el-option label="5 次" :value="5" />
-          <el-option label="7 次" :value="7" />
-          <el-option label="10 次" :value="10" />
-          <el-option label="20 次" :value="20" />
-        </el-select>
-        <span class="control-hint">次采集</span>
-      </div>
-      <div class="stats-hint" v-if="matrixData">
-        共 {{ matrixData.total_fetches }} 次采集
-      </div>
+    <!-- Stats hint -->
+    <div class="stats-hint" v-if="matrixData">
+      共 {{ matrixData.total_fetches }} 次采集
     </div>
 
     <!-- Matrix Container -->
     <div class="matrix-container shadcn-card" v-loading="loading">
       <div v-if="matrixData && matrixData.matrix.length > 0" class="matrix-content">
+        <!-- 顶部导航箭头（查看更早数据） -->
+        <div v-if="matrixData.has_more_older" class="nav-arrow top">
+          <button
+            class="shadcn-btn shadcn-btn-ghost nav-btn"
+            @click="goOlder"
+            :disabled="loading"
+          >
+            <el-icon><ArrowUp /></el-icon>
+          </button>
+        </div>
+
         <!-- 日期 Header 行 -->
         <div class="matrix-header">
           <div class="header-spacer"></div>
@@ -113,6 +112,17 @@
             <div v-else class="cell-empty"></div>
           </template>
         </div>
+
+        <!-- 底部导航箭头（查看更新数据） -->
+        <div v-if="matrixData.has_more_newer" class="nav-arrow bottom">
+          <button
+            class="shadcn-btn shadcn-btn-ghost nav-btn"
+            @click="goNewer"
+            :disabled="loading"
+          >
+            <el-icon><ArrowDown /></el-icon>
+          </button>
+        </div>
       </div>
 
       <!-- Empty State -->
@@ -128,7 +138,7 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { ArrowLeft } from '@element-plus/icons-vue'
+import { ArrowLeft, ArrowUp, ArrowDown } from '@element-plus/icons-vue'
 import { getPredictionMatrix } from '@/api/predictions'
 import { getCity } from '@/api/cities'
 import Toggle from '@/components/ui/Toggle.vue'
@@ -139,7 +149,8 @@ const route = useRoute()
 const loading = ref(false)
 const matrixData = ref(null)
 const cityInfo = ref(null)
-const limit = ref(7)
+const limit = ref(3)
+const offset = ref(0)
 const showDetail = ref(false)
 
 const cityName = computed(() => cityInfo.value?.name || '')
@@ -182,6 +193,20 @@ const goBack = () => {
   router.push(`/city/${qweatherId.value}`)
 }
 
+// 查看更早数据
+const goOlder = () => {
+  if (!matrixData.value?.has_more_older || loading.value) return
+  offset.value += limit.value
+  loadMatrix()
+}
+
+// 查看更新数据
+const goNewer = () => {
+  if (!matrixData.value?.has_more_newer || loading.value) return
+  offset.value = Math.max(0, offset.value - limit.value)
+  loadMatrix()
+}
+
 const formatDate = (dateStr) => {
   if (!dateStr) return ''
   const date = new Date(dateStr)
@@ -219,7 +244,7 @@ const loadCity = async () => {
 const loadMatrix = async () => {
   loading.value = true
   try {
-    matrixData.value = await getPredictionMatrix(qweatherId.value, limit.value)
+    matrixData.value = await getPredictionMatrix(qweatherId.value, limit.value, offset.value)
   } catch (error) {
     console.error('加载预测矩阵失败:', error)
   } finally {
@@ -279,32 +304,45 @@ onMounted(() => {
 }
 
 /* Controls */
-.controls-section {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 24px;
-}
-
-.control-group {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.control-label {
-  font-size: 14px;
-  color: #6b7280;
-}
-
-.control-hint {
-  font-size: 14px;
-  color: #6b7280;
-}
-
 .stats-hint {
   font-size: 14px;
   color: #6b7280;
+  margin-bottom: 16px;
+}
+
+/* Navigation Arrows */
+.nav-arrow {
+  display: flex;
+  justify-content: center;
+  padding: 8px 0;
+}
+
+.nav-arrow.top {
+  margin-bottom: 12px;
+}
+
+.nav-arrow.bottom {
+  margin-top: 12px;
+}
+
+.nav-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  transition: background-color 0.2s;
+}
+
+.nav-btn:hover:not(:disabled) {
+  background-color: #f3f4f6;
+}
+
+.nav-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 /* Matrix Container */

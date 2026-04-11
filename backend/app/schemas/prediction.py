@@ -123,4 +123,9 @@ class PredictionMatrixResponse(BaseModel):
     city_id: int
     city_name: str
     total_fetches: int
+    # 分页信息
+    current_offset: int = 0
+    limit: int = 3
+    has_more_older: bool = False  # 是否还有更早的数据
+    has_more_newer: bool = False  # 是否还有更新的数据
     matrix: List[PredictionMatrixRow]

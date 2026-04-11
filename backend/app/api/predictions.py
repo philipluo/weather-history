@@ -54,18 +54,20 @@ def get_prediction_accuracy(
 @router.get("/{qweather_id}/matrix", response_model=PredictionMatrixResponse)
 def get_prediction_matrix(
     qweather_id: str,
-    limit: int = Query(7, ge=1, le=20, description="显示次数"),
+    limit: int = Query(3, ge=1, le=20, description="每页显示数量"),
+    offset: int = Query(0, ge=0, description="偏移量（从最新日期开始）"),
     db: Session = Depends(get_db_dep)
 ):
-    """获取预测矩阵数据
+    """获取预测矩阵数据（分页）
 
     返回阶梯型矩阵数据，每次采集为一行，包含3天的预测。
-    采集日期按升序排列（最早的在上）。
 
-    用于前端展示阶梯型预测矩阵视图。
+    分页参数：
+    - limit: 每页显示的采集日期数量（默认3）
+    - offset: 从最新日期开始的偏移量（默认0，offset增加显示更早的数据）
     """
     service = PredictionService(db)
     try:
-        return service.get_prediction_matrix(qweather_id, limit)
+        return service.get_prediction_matrix(qweather_id, limit, offset)
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))
