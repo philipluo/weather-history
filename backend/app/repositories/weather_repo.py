@@ -162,6 +162,7 @@ class WeatherRepository:
             existing.moonset = record.moonset
             existing.moon_phase = record.moon_phase
             existing.moon_phase_icon = record.moon_phase_icon
+            existing.data_source = record.data_source
             self.db.commit()
             self.db.refresh(existing)
             return existing
