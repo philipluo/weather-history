@@ -36,6 +36,8 @@ class WeatherBase(BaseModel):
     moonset: Optional[str] = None
     moon_phase: Optional[str] = None
     moon_phase_icon: Optional[str] = None
+    # 数据来源
+    data_source: Optional[str] = None
 
 
 class WeatherResponse(WeatherBase):

@@ -20,7 +20,7 @@
         <span class="temp-min">{{ formatInt(weather.temp_min) }}°</span>
       </div>
       <div v-if="weather.prediction_date" class="collection-hint">
-        collected by {{ formatDate(weather.prediction_date) }}
+        collected by {{ formatDate(weather.prediction_date) }} <span class="source-tag">{{ formatSource(weather.data_source) }}</span>
       </div>
     </div>
 
@@ -60,7 +60,7 @@
         <div class="detail-row"><span>月相:</span><span>{{ weather.moon_phase || '-' }}</span></div>
       </div>
       <div v-if="weather.prediction_date" class="collection-hint">
-        data collected by {{ formatDate(weather.prediction_date) }}
+        data collected by {{ formatDate(weather.prediction_date) }} <span class="source-tag">{{ formatSource(weather.data_source) }}</span>
       </div>
     </div>
   </div>
@@ -101,6 +101,12 @@ const formatPrecip = (value) => {
 const formatInt = (value) => {
   if (value === null || value === undefined) return '-'
   return Math.round(value)
+}
+
+const formatSource = (source) => {
+  if (!source) return ''
+  if (source === 'qweather_api') return '和风'
+  return source
 }
 </script>
 
@@ -249,5 +255,15 @@ const formatInt = (value) => {
   color: #999;
   text-align: right;
   margin-top: 6px;
+}
+
+.source-tag {
+  display: inline-block;
+  padding: 1px 4px;
+  background-color: #f3f4f6;
+  border-radius: 3px;
+  font-size: 0.6rem;
+  color: #6b7280;
+  margin-left: 2px;
 }
 </style>

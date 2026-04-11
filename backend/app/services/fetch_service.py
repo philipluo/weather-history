@@ -181,6 +181,7 @@ class FetchService:
                         city_id=city.id,
                         record_date=target_date,
                         prediction_date=fetch_date,
+                        data_source=self.source,
                         **parsed_data
                     )
                     saved = self.weather_repo.upsert(weather)

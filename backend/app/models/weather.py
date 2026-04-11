@@ -56,6 +56,9 @@ class WeatherRecord(Base):
     moon_phase = Column(String)
     moon_phase_icon = Column(String)
 
+    # 数据来源
+    data_source = Column(String, default='qweather_api')  # 数据来源标识
+
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
     city = relationship("City", back_populates="weather_records")
