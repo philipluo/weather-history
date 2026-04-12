@@ -52,6 +52,14 @@
           </div>
         </div>
       </div>
+
+      <!-- 预测矩阵入口 -->
+      <div class="matrix-link-wrapper">
+        <router-link :to="`/city/${qweatherId}/matrix`" class="matrix-link">
+          <el-icon class="mr-2"><DataLine /></el-icon>
+          查看预测矩阵 →
+        </router-link>
+      </div>
     </div>
 
     <!-- 下半部分：温度趋势折线图 -->
@@ -90,7 +98,7 @@
 <script setup>
 import { ref, computed, onMounted, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowLeft, InfoFilled, Refresh, Loading } from '@element-plus/icons-vue'
+import { ArrowLeft, InfoFilled, Refresh, Loading, DataLine } from '@element-plus/icons-vue'
 import { getCity } from '@/api/cities'
 import { getWeather, getWeatherTrend } from '@/api/weather'
 import WeatherChart from '@/components/weather/WeatherChart.vue'
@@ -580,6 +588,10 @@ onMounted(() => {
   background: linear-gradient(135deg, #dbeafe, #bfdbfe);
   box-shadow: 0 4px 12px rgba(59, 130, 246, 0.2);
   transform: translateY(-1px);
+}
+
+.mr-2 {
+  margin-right: 8px;
 }
 
 /* ========================================
