@@ -41,8 +41,6 @@ async def trigger_fetch(
         else:
             result = await service.fetch_all_cities()
 
-        await service.close()
-
         return FetchResponse(
             success=len(result.failed) == 0,
             message=f"采集完成: 成功 {len(result.success)}, 失败 {len(result.failed)}",
@@ -54,8 +52,9 @@ async def trigger_fetch(
             )
         )
     except Exception as e:
-        await service.close()
         raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        await service.close()
 
 
 @router.get("/stats", response_model=FetchStatsResponse)

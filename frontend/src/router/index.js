@@ -2,7 +2,6 @@ import { createRouter, createWebHistory } from 'vue-router'
 import Dashboard from '@/views/Dashboard.vue'
 import CityDetail from '@/views/CityDetail.vue'
 import TrendAnalysis from '@/views/TrendAnalysis.vue'
-import PredictionHistory from '@/views/PredictionHistory.vue'
 import PredictionMatrix from '@/views/PredictionMatrix.vue'
 
 const routes = [
@@ -23,12 +22,6 @@ const routes = [
     name: 'TrendAnalysis',
     component: TrendAnalysis,
     meta: { title: '趋势分析' }
-  },
-  {
-    path: '/predictions',
-    name: 'PredictionHistory',
-    component: PredictionHistory,
-    meta: { title: '预测历史' }
   },
   {
     path: '/city/:id/matrix',

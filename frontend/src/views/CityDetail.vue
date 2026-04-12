@@ -99,6 +99,7 @@
 import { ref, computed, onMounted, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, InfoFilled, Refresh, Loading, DataLine } from '@element-plus/icons-vue'
+import { debounce } from 'lodash-es'
 import { getCity } from '@/api/cities'
 import { getWeather, getWeatherTrend } from '@/api/weather'
 import WeatherChart from '@/components/weather/WeatherChart.vue'
@@ -346,8 +347,8 @@ const loadMoreFuture = async () => {
   }
 }
 
-// 滚动事件处理
-const handleScroll = () => {
+// 滚动事件处理（150ms 防抖）
+const handleScroll = debounce(() => {
   if (!scrollContainer.value) return
 
   const { scrollLeft, scrollWidth, clientWidth } = scrollContainer.value
@@ -361,7 +362,7 @@ const handleScroll = () => {
   if (scrollWidth - scrollLeft - clientWidth < loadThreshold && hasMoreFuture.value && !isLoadingFuture.value) {
     loadMoreFuture()
   }
-}
+}, 150)
 
 const refreshData = async () => {
   await loadWeather()
