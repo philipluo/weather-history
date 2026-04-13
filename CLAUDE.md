@@ -1,5 +1,7 @@
 # CLAUDE.md
 
+Whenever a task is started, refer to the relevant files in .claude/rules/ to ensure compliance.
+
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 ## Project Overview
@@ -60,3 +62,19 @@ Historical weather recording system (历史天气记录系统) that automaticall
 - Historical weather only (no forecasting)
 - Local deployment (no cloud services)
 - QWeather free tier: 1000 requests/day
+
+## Database Safety Rules
+
+**NEVER run tests against the production database.** Always verify pytest uses a separate test database configuration (e.g., TEST_DATABASE_URL or pytest fixtures with isolated test data). Running `Base.metadata.drop_all()` or similar on production data is catastrophic.
+
+## Workflow Preferences
+
+**Always confirm with the user before implementing new features.** If the user describes a requirement or bug, ask "Should I implement this now?" before making code changes. The user prefers to record requirements before diving into implementation.
+
+## Documentation Guidelines
+
+**After editing documentation, scan the entire document for cross-references, section numbers, or links that may need updating due to your changes.** This prevents inconsistent documentation that the user has to catch and correct.
+
+## Database Operations
+
+**When writing SQL data correction scripts, include a dry-run preview showing affected row count and sample data before executing.** Double-check WHERE clause logic before running any UPDATE or DELETE statements.
