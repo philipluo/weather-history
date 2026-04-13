@@ -8,17 +8,15 @@ from app.external.exceptions import APIResponseError, NetworkError, ERROR_CODES
 class QWeatherClient:
     """和风天气 API 客户端"""
 
-    # 使用用户专属 API Host
-    BASE_URL = "https://pv2yvyggep.re.qweatherapi.com/v7"
-
     def __init__(self, api_key: Optional[str] = None):
         self.api_key = api_key or settings.QWEATHER_API_KEY
+        self.base_url = settings.QWEATHER_API_URL
         # 启用压缩支持
         self.client = httpx.AsyncClient(timeout=10.0, follow_redirects=True)
 
     async def get_weather_now(self, location: str) -> Dict[str, Any]:
         """获取实时天气（免费）"""
-        url = f"{self.BASE_URL}/weather/now"
+        url = f"{self.base_url}/weather/now"
         params = {
             "location": location,
             "key": self.api_key
@@ -36,7 +34,7 @@ class QWeatherClient:
 
         返回包含今天在内3天的天气预报，有最高/最低温度
         """
-        url = f"{self.BASE_URL}/weather/3d"
+        url = f"{self.base_url}/weather/3d"
         params = {
             "location": location,
             "key": self.api_key
@@ -59,7 +57,7 @@ class QWeatherClient:
         Returns:
             API 返回的 JSON 数据
         """
-        url = f"{self.BASE_URL}/weather/history"
+        url = f"{self.base_url}/weather/history"
         params = {
             "location": location,
             "date": date,

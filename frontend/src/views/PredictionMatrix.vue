@@ -142,6 +142,7 @@ import { ArrowLeft, ArrowUp, ArrowDown } from '@element-plus/icons-vue'
 import { getPredictionMatrix } from '@/api/predictions'
 import { getCity } from '@/api/cities'
 import Toggle from '@/components/ui/Toggle.vue'
+import logger from '@/utils/logger'
 
 const router = useRouter()
 const route = useRoute()
@@ -237,7 +238,7 @@ const loadCity = async () => {
   try {
     cityInfo.value = await getCity(qweatherId.value)
   } catch (error) {
-    console.error('加载城市信息失败:', error)
+    logger.error('加载城市信息失败:', error.message)
   }
 }
 
@@ -246,7 +247,7 @@ const loadMatrix = async () => {
   try {
     matrixData.value = await getPredictionMatrix(qweatherId.value, limit.value, offset.value)
   } catch (error) {
-    console.error('加载预测矩阵失败:', error)
+    logger.error('加载预测矩阵失败:', error.message)
   } finally {
     loading.value = false
   }

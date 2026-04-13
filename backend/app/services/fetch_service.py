@@ -17,6 +17,9 @@ from app.models.fetch_log import FetchLog
 from app.external.exceptions import RateLimitExceeded
 from app.schemas.fetch import FetchResultResponse, FetchResultDetail
 from app.config import settings
+from app.logging_config import get_logger
+
+logger = get_logger("fetch_service")
 
 
 class FetchService:
@@ -57,6 +60,7 @@ class FetchService:
     async def fetch_all_cities(self) -> FetchResultResponse:
         """采集所有城市三天的天气数据"""
         cities = self.city_repo.get_all()
+        logger.info(f"开始采集所有城市数据，共 {len(cities)} 个城市")
         return await self._fetch_cities(cities)
 
     async def fetch_city(self, city_id: int) -> FetchResultResponse:
@@ -64,6 +68,7 @@ class FetchService:
         city = self.city_repo.get_by_id(city_id)
         if not city:
             raise ValueError(f"城市 ID {city_id} 不存在")
+        logger.info(f"开始采集城市: {city.name} (ID: {city_id})")
         return await self._fetch_cities([city])
 
     async def _fetch_cities(self, cities: List) -> FetchResultResponse:
@@ -85,6 +90,7 @@ class FetchService:
 
         start_time = datetime.now()
         fetch_date = date.today()
+        logger.debug(f"采集日期: {fetch_date}, 数据源: {self.source}")
 
         for city in cities:
             try:
@@ -96,6 +102,7 @@ class FetchService:
                     "records": records
                 })
                 results["total_records"] += len(records)
+                logger.debug(f"城市 {city.name} 采集成功，获取 {len(records)} 条记录")
             except RateLimitExceeded:
                 results["skipped"].append({
                     "city_id": city.id,
@@ -103,6 +110,7 @@ class FetchService:
                     "date": str(fetch_date),
                     "error": "请求次数超限"
                 })
+                logger.warning(f"城市 {city.name} 因限流跳过")
             except Exception as e:
                 results["failed"].append({
                     "city_id": city.id,
@@ -110,6 +118,7 @@ class FetchService:
                     "date": str(fetch_date),
                     "error": str(e)
                 })
+                logger.error(f"城市 {city.name} 采集失败: {str(e)}")
 
             results["total_requests"] += 1
 
@@ -127,6 +136,11 @@ class FetchService:
             duration_ms=duration_ms
         )
         self.fetch_log_repo.create(log)
+
+        logger.info(
+            f"采集完成: 成功 {len(results['success'])} 个城市, "
+            f"失败 {len(results['failed'])} 个, 耗时 {duration_ms}ms"
+        )
 
         return FetchResultResponse(
             success=[FetchResultDetail(**s) for s in results["success"]],

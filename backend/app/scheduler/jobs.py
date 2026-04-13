@@ -2,14 +2,14 @@
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
 from datetime import datetime
-import logging
 
 from app.config import settings
 from app.database import SessionLocal
 from app.models.fetch_log import FetchLog
 from app.services.fetch_service import FetchService
+from app.logging_config import get_logger
 
-logger = logging.getLogger(__name__)
+logger = get_logger("scheduler")
 
 scheduler = AsyncIOScheduler()
 

@@ -1,7 +1,7 @@
 # backend/app/services/stats_service.py
 from datetime import datetime
-from pathlib import Path
 from sqlalchemy.orm import Session
+from app.config import DATA_DIR
 from app.repositories.city_repo import CityRepository
 from app.repositories.weather_repo import WeatherRepository
 from app.repositories.fetch_log_repo import FetchLogRepository
@@ -50,11 +50,8 @@ class StatsService:
 
     def _calculate_storage_mb(self) -> float:
         """计算数据库文件大小"""
-        try:
-            db_path = Path("./data/weather.db")
-            if db_path.exists():
-                size_bytes = db_path.stat().st_size
-                return size_bytes / (1024 * 1024)
-        except Exception:
-            pass
+        db_path = DATA_DIR / "weather.db"
+        if db_path.exists():
+            size_bytes = db_path.stat().st_size
+            return size_bytes / (1024 * 1024)
         return 0.0

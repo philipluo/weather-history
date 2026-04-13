@@ -56,6 +56,7 @@ import { ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { getWeatherTrend } from '@/api/weather'
 import WeatherChart from '@/components/weather/WeatherChart.vue'
+import logger from '@/utils/logger'
 
 const route = useRoute()
 const days = ref(14)
@@ -69,7 +70,7 @@ const loadTrend = async () => {
   try {
     trendData.value = await getWeatherTrend(cityId, days.value)
   } catch (error) {
-    console.error('加载趋势失败:', error)
+    logger.error('加载趋势失败:', error.message)
   }
 }
 

@@ -1,4 +1,5 @@
 import axios from 'axios'
+import logger from '@/utils/logger'
 
 const api = axios.create({
   baseURL: '/api',
@@ -15,7 +16,7 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   response => response.data,
   error => {
-    console.error('API Error:', error)
+    logger.error('API Error:', error.response?.data?.detail || error.message)
     return Promise.reject(error)
   }
 )

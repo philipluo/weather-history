@@ -105,6 +105,7 @@ import { getWeather, getWeatherTrend } from '@/api/weather'
 import WeatherChart from '@/components/weather/WeatherChart.vue'
 import WeatherCardMini from '@/components/weather/WeatherCardMini.vue'
 import Toggle from '@/components/ui/Toggle.vue'
+import logger from '@/utils/logger'
 
 const route = useRoute()
 const router = useRouter()
@@ -184,7 +185,7 @@ const loadCity = async () => {
   try {
     city.value = await getCity(route.params.id)
   } catch (error) {
-    console.error('加载城市失败:', error)
+    logger.error('加载城市失败:', error.message)
   }
 }
 
@@ -212,7 +213,7 @@ const loadWeather = async () => {
       scrollToToday()
     }
   } catch (error) {
-    console.error('加载天气失败:', error)
+    logger.error('加载天气失败:', error.message)
   } finally {
     loading.value = false
   }
@@ -255,7 +256,7 @@ const loadTrend = async () => {
       currentEndDate.value
     )
   } catch (error) {
-    console.error('加载趋势失败:', error)
+    logger.error('加载趋势失败:', error.message)
   }
 }
 
@@ -302,7 +303,7 @@ const loadMorePast = async () => {
       loadTrend()
     }
   } catch (error) {
-    console.error('加载历史数据失败:', error)
+    logger.error('加载历史数据失败:', error.message)
   } finally {
     isLoadingPast.value = false
   }
@@ -341,7 +342,7 @@ const loadMoreFuture = async () => {
       loadTrend()
     }
   } catch (error) {
-    console.error('加载更新数据失败:', error)
+    logger.error('加载更新数据失败:', error.message)
   } finally {
     isLoadingFuture.value = false
   }

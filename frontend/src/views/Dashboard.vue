@@ -140,6 +140,7 @@ import { useRouter } from 'vue-router'
 import { Location, Document, CircleCheck, Clock, DataAnalysis, View, ArrowLeft, ArrowRight, Star } from '@element-plus/icons-vue'
 import { getCities, toggleFavorite } from '@/api/cities'
 import api from '@/api/index'
+import logger from '@/utils/logger'
 
 const router = useRouter()
 const loading = ref(false)
@@ -214,7 +215,7 @@ const handleToggleFavorite = async (city) => {
     // 重新加载列表以正确排序
     await loadCities()
   } catch (error) {
-    console.error('切换收藏失败:', error)
+    logger.error('切换收藏失败:', error.message)
   }
 }
 
@@ -225,7 +226,7 @@ const loadCities = async () => {
     cities.value = result.data || []
     total.value = result.total || 0
   } catch (error) {
-    console.error('加载城市失败:', error)
+    logger.error('加载城市失败:', error.message)
   } finally {
     loading.value = false
   }
@@ -235,7 +236,7 @@ const loadStats = async () => {
   try {
     stats.value = await api.get('/admin/stats')
   } catch (error) {
-    console.error('加载统计失败:', error)
+    logger.error('加载统计失败:', error.message)
   }
 }
 
