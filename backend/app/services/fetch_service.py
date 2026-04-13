@@ -196,13 +196,62 @@ class FetchService:
                     raise
                 await asyncio.sleep(self.retry_delay * (attempt + 1))
 
+    def _compact_weather_json(self, response: dict, source: str) -> dict:
+        """
+        精简 JSON 字段，去除冗余数据和 null 值
+
+        Args:
+            response: API 原始响应
+            source: 数据来源 ("qweather_api" 或 "weathercom")
+
+        Returns:
+            精简后的 JSON，只保留 daily 数组的必要字段
+        """
+        daily_list = response.get("daily", [])
+
+        compacted_daily = []
+        for day in daily_list:
+            compact_day = {
+                "fxDate": day.get("fxDate"),
+                "tempMax": self._safe_float(day.get("tempMax")),
+                "tempMin": self._safe_float(day.get("tempMin")),
+                "tempAvg": self._safe_float(day.get("tempAvg")),
+            }
+
+            # 可选字段（非空时保留）
+            # 注意：textNight/iconNight/wind 即使可能与其他字段重复，也保留以支持扩展
+            optional_fields = {
+                "textDay": day.get("textDay"),
+                "textNight": day.get("textNight"),
+                "iconDay": day.get("iconDay"),
+                "iconNight": day.get("iconNight"),
+                "windDirDay": day.get("windDirDay"),
+                "windScaleDay": day.get("windScaleDay"),
+                "wind": day.get("wind"),  # 保留完整风况描述
+                "humidity": self._safe_float(day.get("humidity")),
+                "precip": self._safe_float(day.get("precip")),
+                "pressure": self._safe_float(day.get("pressure")),
+                "uvIndex": self._safe_int(day.get("uvIndex")),
+            }
+
+            for key, value in optional_fields.items():
+                if value is not None and value != "":
+                    compact_day[key] = value
+
+            compacted_daily.append(compact_day)
+
+        return {"daily": compacted_daily}
+
     def _parse_weather_data(self, weather_data: dict, response: dict) -> dict:
         """解析天气数据，返回字段字典（兼容 qweather 和 weathercom 数据源）"""
         temp_max_val = weather_data.get("tempMax")
         temp_min_val = weather_data.get("tempMin")
 
+        # 精简 JSON 字段
+        compacted_json = self._compact_weather_json(response, self.source)
+
         return {
-            "weather_json": response,
+            "weather_json": compacted_json,  # 存储精简后的 JSON
             "temp_max": self._safe_float(temp_max_val),
             "temp_min": self._safe_float(temp_min_val),
             "temp_avg": self._calc_avg_temp(temp_max_val, temp_min_val),
