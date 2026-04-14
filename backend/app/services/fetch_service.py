@@ -1,5 +1,6 @@
 # backend/app/services/fetch_service.py
 import asyncio
+import inspect
 from datetime import date, timedelta, datetime
 from typing import List, Optional, Literal
 from sqlalchemy.orm import Session
@@ -327,7 +328,7 @@ class FetchService:
     async def close(self):
         """关闭客户端"""
         if hasattr(self.client, "close"):
-            if asyncio.iscoroutinefunction(self.client.close):
+            if inspect.iscoroutinefunction(self.client.close):
                 await self.client.close()
             else:
                 self.client.close()

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # scripts/backup_weather_history.py
-# 备份天气历史数据 - weather_records 和 prediction_records 表
+# 备份天气历史数据 - cities, weather_records 和 prediction_records 表
 
 import sqlite3
 import shutil
@@ -26,8 +26,8 @@ def backup_weather_history():
         conn = sqlite3.connect(str(db_path))
         cursor = conn.cursor()
 
-        # 获取表结构和数据
-        tables = ['weather_records', 'prediction_records']
+        # 获取表结构和数据 (cities 表放在最前面，因为其他表有外键依赖)
+        tables = ['cities', 'weather_records', 'prediction_records']
         sql_lines = []
 
         for table in tables:
