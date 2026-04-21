@@ -4,7 +4,7 @@
 
 - **数据库类型**: SQLite
 - **数据库文件**: `backend/data/weather.db`
-- **连接命令**: `sqlite3 backend/data/weather.db`
+- **连接命令**: `sqlite3 data/weather.db`
 
 ---
 
