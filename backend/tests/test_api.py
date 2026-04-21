@@ -9,21 +9,6 @@ from app.models import City, WeatherRecord, FetchLog
 from app.repositories import CityRepository, WeatherRepository
 
 
-@pytest.fixture(scope="function")
-def client(db_session):
-    """创建测试客户端 - 使用独立的测试数据库"""
-    # 使用 db_session 的 engine
-    engine = db_session.get_bind()
-    Base.metadata.create_all(bind=engine)
-
-    client = TestClient(app)
-
-    yield client
-
-    # 清理测试数据库表
-    Base.metadata.drop_all(bind=engine)
-
-
 @pytest.fixture
 def setup_data(db_session):
     """初始化测试数据 - 使用测试数据库"""
@@ -127,6 +112,22 @@ class TestCitiesAPI:
         data = response.json()
         assert data["name"] == "上海"
         assert data["qweather_id"] == "101020100"
+
+    def test_create_city_duplicate(self, client, setup_data):
+        """测试创建重复城市应返回 400 错误"""
+        qweather_id = setup_data["city"].qweather_id
+        response = client.post(
+            "/api/cities",
+            json={
+                "name": "北京副本",
+                "province": "北京",
+                "qweather_id": qweather_id,  # 使用已存在的 qweather_id
+                "latitude": 39.9042,
+                "longitude": 116.4074,
+                "is_capital": False
+            }
+        )
+        assert response.status_code == 400
 
     def test_delete_city(self, client, setup_data):
         """测试删除城市"""

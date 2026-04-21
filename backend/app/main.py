@@ -4,6 +4,8 @@ import logging
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import IntegrityError
 from app.api import weather_router, cities_router, admin_router, health_router
 from app.api.predictions import router as predictions_router
 from app.database import init_db
@@ -31,6 +33,16 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan
 )
+
+
+@app.exception_handler(IntegrityError)
+async def integrity_error_handler(request: Request, exc: IntegrityError):
+    """处理数据库唯一约束错误"""
+    logger.warning(f"数据库约束错误: {exc}")
+    return JSONResponse(
+        status_code=400,
+        content={"detail": "数据已存在，无法重复创建"}
+    )
 
 # CORS 配置
 app.add_middleware(
